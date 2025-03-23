@@ -1,10 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, LogOut, Menu, User, X } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +8,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAuth } from '@/context/AuthContext';
+import { cn } from '@/lib/utils';
+import { Bell, LogOut, Menu, User, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -56,9 +56,9 @@ const Navbar = () => {
           className="text-xl md:text-2xl font-bold text-primary flex items-center"
         >
           <span className="inline-block mr-2 bg-primary text-white w-8 h-8 rounded-md flex items-center justify-center">
-            SE
+            GP
           </span>
-          <span className="hidden sm:inline">SendEasy</span>
+          <span className="hidden sm:inline">SamaGP</span>
         </Link>
 
         {/* Desktop Navigation */}

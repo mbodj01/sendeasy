@@ -10,9 +10,9 @@ const Footer = () => {
           <div>
             <Link to="/" className="text-xl font-bold text-primary flex items-center mb-4">
               <span className="inline-block mr-2 bg-primary text-white w-8 h-8 rounded-md flex items-center justify-center">
-                SE
+                GP
               </span>
-              <span>SendEasy</span>
+              <span>SamaGP</span>
             </Link>
             <p className="text-muted-foreground text-sm mt-4">
               La solution simple et efficace pour vos envois de colis internationaux.
@@ -70,7 +70,7 @@ const Footer = () => {
             <h3 className="font-medium mb-4">Contact</h3>
             <ul className="space-y-2">
               <li className="text-sm text-muted-foreground">
-                contact@sendeasy.com
+                contact@samagp.com
               </li>
               <li className="text-sm text-muted-foreground">
                 +33 1 23 45 67 89
@@ -80,7 +80,7 @@ const Footer = () => {
         </div>
         
         <div className="mt-12 pt-6 border-t border-gray-100 text-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} SendEasy. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} SamaGP. Tous droits réservés.</p>
         </div>
       </div>
     </footer>
