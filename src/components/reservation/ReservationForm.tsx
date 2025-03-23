@@ -1,0 +1,142 @@
+
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+import { GP } from '@/types';
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2 } from 'lucide-react';
+
+interface ReservationFormProps {
+  gp: GP;
+  onReservationComplete: () => void;
+}
+
+const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComplete }) => {
+  const [kg, setKg] = useState<number>(1);
+  const [description, setDescription] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user) {
+      toast({
+        title: "Erreur",
+        description: "Vous devez être connecté pour effectuer une réservation",
+        variant: "destructive"
+      });
+      navigate('/login');
+      return;
+    }
+    
+    if (kg <= 0 || kg > gp.availableKg) {
+      toast({
+        title: "Erreur",
+        description: `Veuillez sélectionner entre 1 et ${gp.availableKg} kg`,
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    if (!description.trim()) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez fournir une description de vos bagages",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    setIsSubmitting(true);
+    
+    try {
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // In a real application, this would be an API call to create the reservation
+      console.log('Creating reservation:', {
+        gpId: gp.id,
+        userId: user.id,
+        kg,
+        description,
+        totalPrice: kg * gp.pricePerKg
+      });
+      
+      toast({
+        title: "Réservation effectuée",
+        description: "Votre demande de réservation a été envoyée au GP",
+      });
+      
+      onReservationComplete();
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Une erreur s'est produite lors de la réservation",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-2">
+        <Label htmlFor="kg">Nombre de kilos à réserver ({kg} kg)</Label>
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-muted-foreground">1 kg</span>
+          <Slider
+            id="kg"
+            value={[kg]}
+            min={1}
+            max={gp.availableKg}
+            step={1}
+            onValueChange={(value) => setKg(value[0])}
+          />
+          <span className="text-sm text-muted-foreground">{gp.availableKg} kg</span>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Coût total: <span className="font-medium text-primary">{kg * gp.pricePerKg}€</span> ({kg} kg × {gp.pricePerKg}€/kg)
+        </p>
+      </div>
+      
+      <div className="space-y-2">
+        <Label htmlFor="description">Description des bagages</Label>
+        <Textarea
+          id="description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Décrivez vos bagages (type, dimensions, contenu...)"
+          className="min-h-[120px]"
+        />
+      </div>
+      
+      <div className="pt-2">
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Traitement en cours...
+            </>
+          ) : (
+            'Confirmer la réservation'
+          )}
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+export default ReservationForm;
