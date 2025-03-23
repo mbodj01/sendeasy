@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Package, Globe, Shield } from 'lucide-react';
@@ -99,18 +98,18 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Features Section */}
-      <section className="py-20 bg-secondary/50">
+      {/* Features Section - "Comment ça marche" */}
+      <section className="py-28 bg-secondary/50">
         <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Comment ça marche</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
+          <div className="text-center mb-20">
+            <h2 className="text-3xl md:text-4xl font-bold mb-6">Comment ça marche</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
               SendEasy simplifie l'envoi de colis internationaux en mettant en relation
               expéditeurs et voyageurs.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             {features.map((feature, index) => (
               <FeatureCard
                 key={index}
@@ -124,17 +123,17 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* Testimonials Section */}
-      <section className="py-20">
+      {/* Testimonials Section - "Ils nous font confiance" */}
+      <section className="py-28">
         <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">Ils nous font confiance</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
+          <div className="text-center mb-20">
+            <h2 className="text-3xl md:text-4xl font-bold mb-6">Ils nous font confiance</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
               Découvrez les témoignages de nos utilisateurs satisfaits.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
             {testimonials.map((testimonial, index) => (
               <TestimonialCard key={index} {...testimonial} delay={index * 100} />
             ))}
@@ -142,18 +141,18 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 bg-primary/5 relative overflow-hidden">
+      {/* CTA Section - "Prêt à simplifier l'envoi de vos colis" */}
+      <section className="py-28 bg-primary/5 relative overflow-hidden">
         <div className="absolute inset-0 bg-grid-white/5 bg-[size:20px_20px] pointer-events-none" />
         <div className="container mx-auto px-6 relative">
           <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-3xl md:text-4xl font-bold mb-6">
+            <h2 className="text-3xl md:text-4xl font-bold mb-8">
               Prêt à simplifier vos envois de colis?
             </h2>
-            <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
+            <p className="text-lg text-muted-foreground mb-10 max-w-2xl mx-auto">
               Rejoignez notre plateforme aujourd'hui et découvrez une nouvelle façon d'envoyer vos colis à l'international.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <div className="flex flex-col sm:flex-row gap-6 justify-center">
               {user ? (
                 <Button asChild size="lg" className="group">
                   <Link to="/search">
@@ -189,17 +188,17 @@ const FeatureCard = ({ icon: Icon, title, description, delay }: {
   delay: number;
 }) => (
   <div 
-    className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300"
+    className="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col items-center text-center"
     style={{ 
       animationDelay: `${delay}ms`,
       opacity: 0,
       animation: 'fade-in 0.5s ease-out forwards'
     }}
   >
-    <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
-      <Icon className="h-6 w-6 text-primary" />
+    <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center mb-6">
+      <Icon className="h-8 w-8 text-primary" />
     </div>
-    <h3 className="text-xl font-semibold mb-2">{title}</h3>
+    <h3 className="text-xl font-semibold mb-4">{title}</h3>
     <p className="text-muted-foreground">{description}</p>
   </div>
 );
@@ -216,23 +215,23 @@ const TestimonialCard = ({
   delay: number;
 }) => (
   <div 
-    className="bg-white p-6 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300"
+    className="bg-white p-8 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-300 h-full"
     style={{ 
       animationDelay: `${delay}ms`,
       opacity: 0,
       animation: 'fade-in 0.5s ease-out forwards'
     }}
   >
-    <div className="flex items-center mb-4">
-      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-primary font-medium mr-3">
+    <div className="flex items-center mb-6">
+      <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-medium mr-4">
         {name.charAt(0)}
       </div>
       <div>
-        <h4 className="font-medium">{name}</h4>
+        <h4 className="font-medium text-lg">{name}</h4>
         <p className="text-sm text-muted-foreground">{role}</p>
       </div>
     </div>
-    <p className="text-muted-foreground">{message}</p>
+    <p className="text-muted-foreground leading-relaxed">{message}</p>
   </div>
 );
 
