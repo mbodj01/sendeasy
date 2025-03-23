@@ -97,9 +97,9 @@ const HomePage = () => {
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-2">
                         <div className="bg-primary text-white w-10 h-10 rounded-md flex items-center justify-center">
-                          SE
+                          SG
                         </div>
-                        <span className="font-medium">SendEasy</span>
+                        <span className="font-medium">SamaGP</span>
                       </div>
                       <div className="text-sm font-medium text-primary px-3 py-1 rounded-full bg-primary/10">
                         Réservation
@@ -144,7 +144,7 @@ const HomePage = () => {
           <div className="text-center mb-20">
             <h2 className="text-3xl md:text-4xl font-bold mb-8">Comment ça marche</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto text-lg mb-16">
-              SendEasy simplifie l'envoi de colis internationaux en mettant en relation
+              SamaGP simplifie l'envoi de colis internationaux en mettant en relation
               expéditeurs et voyageurs.
             </p>
           </div>
@@ -297,7 +297,7 @@ const testimonials = [
   {
     name: "Sophie Durand",
     role: "Expéditeur",
-    message: "Grâce à SendEasy, j'ai pu envoyer un colis urgent à ma famille au Sénégal en seulement 3 jours, à un prix très abordable!"
+    message: "Grâce à SamaGP, j'ai pu envoyer un colis urgent à ma famille au Sénégal en seulement 3 jours, à un prix très abordable!"
   },
   {
     name: "Thomas Lefèvre",
@@ -307,7 +307,7 @@ const testimonials = [
   {
     name: "Aminata Diallo",
     role: "Expéditeur",
-    message: "J'envoie régulièrement des colis à ma famille en Côte d'Ivoire. SendEasy a révolutionné ma façon d'expédier mes colis."
+    message: "J'envoie régulièrement des colis à ma famille en Côte d'Ivoire. SamaGP a révolutionné ma façon d'expédier mes colis."
   }
 ];
 
