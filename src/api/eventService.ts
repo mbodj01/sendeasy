@@ -6,9 +6,11 @@ import { GP } from '@/types';
 export interface EventRequest {
   destination: string;
   departureDate: string; // Format ISO
-  availableKg: number;
+  arrivalDate: string; // Format ISO
   pricePerKg: number;
-  description?: string;
+  totalKg: number;
+  availableKg: number;
+  gpId: string;
 }
 
 // Service pour les événements de voyage

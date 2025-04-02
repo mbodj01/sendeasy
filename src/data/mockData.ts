@@ -7,15 +7,16 @@ export const mockGPs: GP[] = [
     id: '1',
     user: {
       id: '101',
-      firstName: 'Jean',
-      lastName: 'Dupont',
+      name: 'Jean Dupont',
       email: 'jean.dupont@example.com',
-      phone: '0612345678'
+      phone: '0612345678',
+      role: 'GP'
     },
     destination: 'Abidjan',
     departureDate: new Date(2023, 5, 15), // June 15, 2023
     arrivalDate: new Date(2023, 5, 16), // June 16, 2023
     pricePerKg: 25,
+    totalKg: 20,
     availableKg: 10,
     description: 'Vol direct Paris-Abidjan. Disponible pour récupérer des colis à Paris le jour du départ.'
   },
@@ -23,60 +24,64 @@ export const mockGPs: GP[] = [
     id: '2',
     user: {
       id: '102',
-      firstName: 'Marie',
-      lastName: 'Martin',
+      name: 'Marie Martin',
       email: 'marie.martin@example.com',
-      phone: '0698765432'
+      phone: '0698765432',
+      role: 'GP'
     },
     destination: 'Dakar',
     departureDate: new Date(2023, 5, 20), // June 20, 2023
     arrivalDate: new Date(2023, 5, 21), // June 21, 2023
     pricePerKg: 20,
+    totalKg: 25,
     availableKg: 15
   },
   {
     id: '3',
     user: {
       id: '103',
-      firstName: 'Ahmed',
-      lastName: 'Bamba',
+      name: 'Ahmed Bamba',
       email: 'ahmed.bamba@example.com',
-      phone: '0678901234'
+      phone: '0678901234',
+      role: 'GP'
     },
     destination: 'Conakry',
     departureDate: new Date(2023, 5, 18), // June 18, 2023
     arrivalDate: new Date(2023, 5, 19), // June 19, 2023
     pricePerKg: 22,
+    totalKg: 15,
     availableKg: 8
   },
   {
     id: '4',
     user: {
       id: '104',
-      firstName: 'Sophie',
-      lastName: 'Dubois',
+      name: 'Sophie Dubois',
       email: 'sophie.dubois@example.com',
-      phone: '0612398745'
+      phone: '0612398745',
+      role: 'GP'
     },
     destination: 'Lomé',
     departureDate: new Date(2023, 5, 25), // June 25, 2023
     arrivalDate: new Date(2023, 5, 26), // June 26, 2023
     pricePerKg: 18,
+    totalKg: 20,
     availableKg: 12
   },
   {
     id: '5',
     user: {
       id: '105',
-      firstName: 'Omar',
-      lastName: 'Sy',
+      name: 'Omar Sy',
       email: 'omar.sy@example.com',
-      phone: '0698741236'
+      phone: '0698741236',
+      role: 'GP'
     },
     destination: 'Abidjan',
     departureDate: new Date(2023, 6, 5), // July 5, 2023
     arrivalDate: new Date(2023, 6, 6), // July 6, 2023
     pricePerKg: 23,
+    totalKg: 30,
     availableKg: 20
   }
 ];
@@ -85,23 +90,21 @@ export const mockGPs: GP[] = [
 export const mockReservations: Reservation[] = [
   {
     id: '1',
-    gpId: '1',
+    eventId: '1',
     gpUser: {
-      firstName: 'Jean',
-      lastName: 'Dupont',
+      name: 'Jean Dupont',
       email: 'jean.dupont@example.com',
       phone: '0612345678'
     },
-    userId: '201',
+    expediteurId: '201',
     user: {
-      firstName: 'Paul',
-      lastName: 'Lefèvre',
+      name: 'Paul Lefèvre',
       email: 'paul.lefevre@example.com',
       phone: '0687654321'
     },
-    kg: 3,
+    kgReserved: 3,
     description: 'Vêtements et chaussures',
-    status: 'accepted',
+    status: 'ACCEPTE',
     createdAt: new Date(2023, 5, 10), // June 10, 2023
     destination: 'Abidjan',
     departureDate: new Date(2023, 5, 15), // June 15, 2023
@@ -110,23 +113,21 @@ export const mockReservations: Reservation[] = [
   },
   {
     id: '2',
-    gpId: '2',
+    eventId: '2',
     gpUser: {
-      firstName: 'Marie',
-      lastName: 'Martin',
+      name: 'Marie Martin',
       email: 'marie.martin@example.com',
       phone: '0698765432'
     },
-    userId: '202',
+    expediteurId: '202',
     user: {
-      firstName: 'Lucie',
-      lastName: 'Girard',
+      name: 'Lucie Girard',
       email: 'lucie.girard@example.com',
       phone: '0654321789'
     },
-    kg: 5,
+    kgReserved: 5,
     description: 'Produits cosmétiques et médicaments',
-    status: 'pending',
+    status: 'EN_ATTENTE',
     createdAt: new Date(2023, 5, 12), // June 12, 2023
     destination: 'Dakar',
     departureDate: new Date(2023, 5, 20), // June 20, 2023
@@ -135,23 +136,21 @@ export const mockReservations: Reservation[] = [
   },
   {
     id: '3',
-    gpId: '3',
+    eventId: '3',
     gpUser: {
-      firstName: 'Ahmed',
-      lastName: 'Bamba',
+      name: 'Ahmed Bamba',
       email: 'ahmed.bamba@example.com',
       phone: '0678901234'
     },
-    userId: '203',
+    expediteurId: '203',
     user: {
-      firstName: 'Fatou',
-      lastName: 'Diallo',
+      name: 'Fatou Diallo',
       email: 'fatou.diallo@example.com',
       phone: '0612378945'
     },
-    kg: 2,
+    kgReserved: 2,
     description: 'Livres et documents',
-    status: 'rejected',
+    status: 'REFUSE',
     createdAt: new Date(2023, 5, 13), // June 13, 2023
     destination: 'Conakry',
     departureDate: new Date(2023, 5, 18), // June 18, 2023

@@ -48,7 +48,7 @@ const GPCard: React.FC<GPCardProps> = ({ gp }) => {
           <div className="flex items-center text-sm text-muted-foreground">
             <User className="mr-2 h-4 w-4" />
             <span>
-              GP: {gp.user.firstName} {gp.user.lastName.charAt(0)}.
+              GP: {gp.user.name}
             </span>
           </div>
 
@@ -68,7 +68,7 @@ const GPCard: React.FC<GPCardProps> = ({ gp }) => {
               Prix total pour 1kg: <span className="text-primary font-semibold">{gp.pricePerKg}€</span>
             </p>
           </div>
-          {user && user.userType === 'Expéditeur' ? (
+          {user && user.role === 'EXPEDITEUR' ? (
             <Button asChild>
               <Link to={`/reservation/${gp.id}`}>Réserver</Link>
             </Button>

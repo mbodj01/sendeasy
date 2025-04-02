@@ -3,41 +3,56 @@ export interface GP {
   id: string;
   user: {
     id: string;
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
-    phone: string;
+    phone?: string;
+    role: 'EXPEDITEUR' | 'GP';
   };
   destination: string;
   departureDate: Date;
   arrivalDate: Date;
   pricePerKg: number;
   availableKg: number;
+  totalKg: number;
   description?: string;
 }
 
 export interface Reservation {
   id: string;
-  gpId: string;
+  eventId: string;
   gpUser: {
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
-    phone: string;
+    phone?: string;
   };
-  userId: string;
+  expediteurId: string;
   user: {
-    firstName: string;
-    lastName: string;
+    name: string;
     email: string;
-    phone: string;
+    phone?: string;
   };
-  kg: number;
+  kgReserved: number;
   description: string;
-  status: 'pending' | 'accepted' | 'rejected';
+  status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE';
   createdAt: Date;
   destination: string;
   departureDate: Date;
   arrivalDate: Date;
   totalPrice: number;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: 'EXPEDITEUR' | 'GP';
+  createdAt?: Date;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  message: string;
+  createdAt: Date;
 }

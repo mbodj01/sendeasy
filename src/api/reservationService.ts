@@ -4,15 +4,15 @@ import { Reservation } from '@/types';
 
 // Interface pour les requêtes de réservation
 export interface ReservationRequest {
-  gpId: string;
-  userId: string;
-  kg: number;
+  eventId: string;
+  expediteurId: string;
+  kgReserved: number;
   description: string;
 }
 
 // Interface pour mettre à jour le statut d'une réservation
 export interface ReservationStatusUpdate {
-  status: 'accepted' | 'rejected';
+  status: 'ACCEPTE' | 'REFUSE';
 }
 
 // Service pour les réservations
@@ -25,14 +25,14 @@ export const reservationService = {
     });
   },
   
-  // Récupérer les réservations d'un utilisateur
-  getUserReservations: async (userId: string): Promise<Reservation[]> => {
-    return fetchApi(`/api/reservations?expediteurId=${userId}`);
+  // Récupérer les réservations d'un expéditeur
+  getUserReservations: async (expediteurId: string): Promise<Reservation[]> => {
+    return fetchApi(`/api/reservations?expediteurId=${expediteurId}`);
   },
   
-  // Récupérer les réservations pour un GP
-  getGPReservations: async (gpId: string): Promise<Reservation[]> => {
-    return fetchApi(`/api/reservations?gpId=${gpId}`);
+  // Récupérer les réservations pour un événement
+  getEventReservations: async (eventId: string): Promise<Reservation[]> => {
+    return fetchApi(`/api/reservations?eventId=${eventId}`);
   },
   
   // Accepter ou refuser une réservation

@@ -29,26 +29,26 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
   onReject
 }) => {
   const { user } = useAuth();
-  const isGP = user?.userType === 'GP';
+  const isGP = user?.role === 'GP';
   
   // Determine status badge styles
   const getStatusBadge = () => {
     switch (reservation.status) {
-      case 'accepted':
+      case 'ACCEPTE':
         return {
           bg: 'bg-green-100',
           text: 'text-green-800',
           icon: <CheckCircle className="h-4 w-4 mr-1" />,
           label: 'Acceptée'
         };
-      case 'rejected':
+      case 'REFUSE':
         return {
           bg: 'bg-red-100',
           text: 'text-red-800',
           icon: <XCircle className="h-4 w-4 mr-1" />,
           label: 'Refusée'
         };
-      case 'pending':
+      case 'EN_ATTENTE':
       default:
         return {
           bg: 'bg-yellow-100',
@@ -98,7 +98,7 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
           
           <div className="flex items-center text-sm text-muted-foreground">
             <Package className="mr-2 h-4 w-4" />
-            <span>{reservation.kg} kg réservés • {reservation.totalPrice}€ total</span>
+            <span>{reservation.kgReserved} kg réservés • {reservation.totalPrice}€ total</span>
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">
@@ -106,8 +106,8 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
             <span>
               {isGP ? 'Expéditeur: ' : 'GP: '}
               {isGP 
-                ? `${reservation.user.firstName} ${reservation.user.lastName}`
-                : `${reservation.gpUser.firstName} ${reservation.gpUser.lastName}`
+                ? reservation.user.name
+                : reservation.gpUser.name
               }
             </span>
           </div>
@@ -127,7 +127,7 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
       </div>
       
       {/* Actions section for GP */}
-      {isGP && reservation.status === 'pending' && onAccept && onReject && (
+      {isGP && reservation.status === 'EN_ATTENTE' && onAccept && onReject && (
         <div className="p-4 bg-secondary/50 border-t border-gray-100">
           <div className="flex gap-3">
             <Button 

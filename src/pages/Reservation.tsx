@@ -11,6 +11,7 @@ import { fr } from 'date-fns/locale';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Calendar, Check, Loader2, Luggage, Map, User } from 'lucide-react';
+import { eventService } from '@/api/eventService';
 
 const ReservationPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -26,14 +27,10 @@ const ReservationPage = () => {
       setLoading(true);
       
       try {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 800));
-        
-        // In a real app, this would be an API call
-        const foundGp = mockGPs.find(gp => gp.id === id);
-        
-        if (foundGp) {
-          setGp(foundGp);
+        // Call the API to get event details
+        if (id) {
+          const event = await eventService.getEventById(id);
+          setGp(event);
         }
       } catch (error) {
         console.error('Error fetching GP:', error);
@@ -51,16 +48,7 @@ const ReservationPage = () => {
     setReserved(true);
   };
   
-  // Redirect if not logged in - moved after all hooks
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  
-  // Redirect if user is not an "Expéditeur" - moved after all hooks
-  if (user && user.userType !== 'Expéditeur') {
-    return <Navigate to="/search" replace />;
-  }
-  
+  // All hooks must be called before any conditional returns
   if (loading) {
     return (
       <PageLayout>
@@ -72,6 +60,16 @@ const ReservationPage = () => {
         </div>
       </PageLayout>
     );
+  }
+  
+  // Redirect if not logged in - moved after all hooks
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  // Redirect if user is not an "Expéditeur" - moved after all hooks
+  if (user && user.role !== 'EXPEDITEUR') {
+    return <Navigate to="/search" replace />;
   }
   
   if (!gp) {
@@ -146,9 +144,9 @@ const ReservationPage = () => {
                       <div>
                         <p className="text-sm font-medium">Dates du voyage</p>
                         <p className="text-sm text-muted-foreground">
-                          Départ: {format(gp.departureDate, 'PPP', { locale: fr })}
+                          Départ: {format(new Date(gp.departureDate), 'PPP', { locale: fr })}
                           <span className="mx-2">•</span>
-                          Arrivée: {format(gp.arrivalDate, 'PPP', { locale: fr })}
+                          Arrivée: {format(new Date(gp.arrivalDate), 'PPP', { locale: fr })}
                         </p>
                       </div>
                     </div>
@@ -174,7 +172,7 @@ const ReservationPage = () => {
                       <div>
                         <p className="text-sm font-medium">GP</p>
                         <p className="text-sm text-muted-foreground">
-                          {gp.user.firstName} {gp.user.lastName.charAt(0)}.
+                          {gp.user.name}
                         </p>
                       </div>
                     </div>

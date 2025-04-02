@@ -19,7 +19,7 @@ interface ReservationFormProps {
 }
 
 const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComplete }) => {
-  const [kg, setKg] = useState<number>(1);
+  const [kgReserved, setKgReserved] = useState<number>(1);
   const [description, setDescription] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const { user } = useAuth();
@@ -39,7 +39,7 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
       return;
     }
     
-    if (kg <= 0 || kg > gp.availableKg) {
+    if (kgReserved <= 0 || kgReserved > gp.availableKg) {
       toast({
         title: "Erreur",
         description: `Veuillez sélectionner entre 1 et ${gp.availableKg} kg`,
@@ -62,17 +62,16 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
     try {
       // Créer la réservation via l'API
       const reservation = await reservationService.createReservation({
-        gpId: gp.id,
-        userId: user.id,
-        kg,
+        eventId: gp.id,
+        expediteurId: user.id,
+        kgReserved,
         description
       });
       
       // Envoyer une notification au GP
       await notificationService.sendNotification({
         userId: gp.user.id,
-        title: "Nouvelle demande de réservation",
-        message: `${user.firstName} ${user.lastName} a fait une demande de réservation pour votre voyage vers ${gp.destination}.`
+        message: `${user.name} a fait une demande de réservation pour votre voyage vers ${gp.destination}.`
       });
       
       toast({
@@ -96,21 +95,21 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-2">
-        <Label htmlFor="kg">Nombre de kilos à réserver ({kg} kg)</Label>
+        <Label htmlFor="kg">Nombre de kilos à réserver ({kgReserved} kg)</Label>
         <div className="flex items-center gap-4">
           <span className="text-sm text-muted-foreground">1 kg</span>
           <Slider
             id="kg"
-            value={[kg]}
+            value={[kgReserved]}
             min={1}
             max={gp.availableKg}
             step={1}
-            onValueChange={(value) => setKg(value[0])}
+            onValueChange={(value) => setKgReserved(value[0])}
           />
           <span className="text-sm text-muted-foreground">{gp.availableKg} kg</span>
         </div>
         <p className="text-sm text-muted-foreground">
-          Coût total: <span className="font-medium text-primary">{kg * gp.pricePerKg}€</span> ({kg} kg × {gp.pricePerKg}€/kg)
+          Coût total: <span className="font-medium text-primary">{kgReserved * gp.pricePerKg}€</span> ({kgReserved} kg × {gp.pricePerKg}€/kg)
         </p>
       </div>
       
