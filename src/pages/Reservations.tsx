@@ -16,45 +16,45 @@ const ReservationsPage = () => {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   
-  // Redirect if not logged in
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+  // Move all returns after hooks declarations
   
   useEffect(() => {
-    const fetchReservations = async () => {
-      setLoading(true);
-      
-      try {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
+    // Only fetch if user is logged in
+    if (user) {
+      const fetchReservations = async () => {
+        setLoading(true);
         
-        // In a real app, this would be an API call filtered by user ID
-        if (user.userType === 'GP') {
-          // GPs see reservations made to them
-          const gpReservations = mockReservations.map(res => ({
-            ...res,
-            // Simulate that the current user is the GP
-            gpId: user.id
-          }));
-          setReservations(gpReservations);
-        } else {
-          // Expéditeurs see their own reservations
-          const userReservations = mockReservations.map(res => ({
-            ...res,
-            // Simulate that the current user is the reservation creator
-            userId: user.id
-          }));
-          setReservations(userReservations);
+        try {
+          // Simulate API call delay
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
+          // In a real app, this would be an API call filtered by user ID
+          if (user.userType === 'GP') {
+            // GPs see reservations made to them
+            const gpReservations = mockReservations.map(res => ({
+              ...res,
+              // Simulate that the current user is the GP
+              gpId: user.id
+            }));
+            setReservations(gpReservations);
+          } else {
+            // Expéditeurs see their own reservations
+            const userReservations = mockReservations.map(res => ({
+              ...res,
+              // Simulate that the current user is the reservation creator
+              userId: user.id
+            }));
+            setReservations(userReservations);
+          }
+        } catch (error) {
+          console.error('Error fetching reservations:', error);
+        } finally {
+          setLoading(false);
         }
-      } catch (error) {
-        console.error('Error fetching reservations:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    
-    fetchReservations();
+      };
+      
+      fetchReservations();
+    }
   }, [user]);
   
   // Handler for GPs to accept reservations
@@ -117,6 +117,11 @@ const ReservationsPage = () => {
   const getReservationsByStatus = (status: 'pending' | 'accepted' | 'rejected') => {
     return reservations.filter(reservation => reservation.status === status);
   };
+  
+  // Redirect if not logged in - moved after all hooks
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
   
   return (
     <PageLayout>

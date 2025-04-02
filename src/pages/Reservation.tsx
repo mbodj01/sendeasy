@@ -21,16 +21,6 @@ const ReservationPage = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [reserved, setReserved] = useState<boolean>(false);
   
-  // Redirect if not logged in
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  
-  // Redirect if user is not an "Expéditeur"
-  if (user && user.userType !== 'Expéditeur') {
-    return <Navigate to="/search" replace />;
-  }
-  
   useEffect(() => {
     const fetchGP = async () => {
       setLoading(true);
@@ -60,6 +50,16 @@ const ReservationPage = () => {
   const handleReservationComplete = () => {
     setReserved(true);
   };
+  
+  // Redirect if not logged in - moved after all hooks
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  // Redirect if user is not an "Expéditeur" - moved after all hooks
+  if (user && user.userType !== 'Expéditeur') {
+    return <Navigate to="/search" replace />;
+  }
   
   if (loading) {
     return (
