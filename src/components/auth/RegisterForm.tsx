@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth, UserType } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,15 +14,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+type UserRole = 'GP' | 'EXPEDITEUR';
+
 const RegisterForm = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
     confirmPassword: '',
-    firstName: '',
-    lastName: '',
+    name: '',
     phone: '',
-    userType: '' as UserType | '',
+    role: '' as UserRole | '',
   });
   
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -37,8 +38,8 @@ const RegisterForm = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleUserTypeChange = (value: UserType) => {
-    setFormData((prev) => ({ ...prev, userType: value }));
+  const handleRoleChange = (value: UserRole) => {
+    setFormData((prev) => ({ ...prev, role: value }));
   };
 
   const validateForm = () => {
@@ -47,10 +48,9 @@ const RegisterForm = () => {
       !formData.email ||
       !formData.password ||
       !formData.confirmPassword ||
-      !formData.firstName ||
-      !formData.lastName ||
+      !formData.name ||
       !formData.phone ||
-      !formData.userType
+      !formData.role
     ) {
       toast({
         title: "Erreur",
@@ -118,7 +118,7 @@ const RegisterForm = () => {
       
       await register({
         ...userData,
-        userType: userData.userType as UserType,
+        role: userData.role as UserRole,
       });
 
       toast({
@@ -148,30 +148,16 @@ const RegisterForm = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="firstName">Prénom</Label>
-            <Input
-              id="firstName"
-              name="firstName"
-              placeholder="Jean"
-              value={formData.firstName}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="lastName">Nom</Label>
-            <Input
-              id="lastName"
-              name="lastName"
-              placeholder="Dupont"
-              value={formData.lastName}
-              onChange={handleChange}
-              required
-            />
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="name">Nom complet</Label>
+          <Input
+            id="name"
+            name="name"
+            placeholder="Jean Dupont"
+            value={formData.name}
+            onChange={handleChange}
+            required
+          />
         </div>
 
         <div className="space-y-2">
@@ -232,17 +218,17 @@ const RegisterForm = () => {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="userType">Type de compte</Label>
+          <Label htmlFor="role">Type de compte</Label>
           <Select
-            onValueChange={(value) => handleUserTypeChange(value as UserType)}
-            defaultValue={formData.userType}
+            onValueChange={(value) => handleRoleChange(value as UserRole)}
+            defaultValue={formData.role}
           >
             <SelectTrigger className="w-full">
               <SelectValue placeholder="Sélectionnez votre type de compte" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="GP">Grand Public (GP)</SelectItem>
-              <SelectItem value="Expéditeur">Expéditeur</SelectItem>
+              <SelectItem value="EXPEDITEUR">Expéditeur</SelectItem>
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground mt-1">

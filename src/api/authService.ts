@@ -1,6 +1,6 @@
 
 import { fetchApi } from './config';
-import { User } from '@/context/AuthContext';
+import { User } from '@/types';
 
 // Interface pour les données d'authentification
 export interface LoginRequest {
@@ -11,10 +11,9 @@ export interface LoginRequest {
 export interface RegisterRequest {
   email: string;
   password: string;
-  firstName: string;
-  lastName: string;
+  name: string;
   phone: string;
-  userType: 'GP' | 'Expéditeur';
+  role: 'GP' | 'EXPEDITEUR';
 }
 
 export interface AuthResponse {

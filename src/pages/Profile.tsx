@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
-import { useAuth, User } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save, User as UserIcon } from 'lucide-react';
 import { 
@@ -26,6 +26,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { authService } from '@/api/authService';
+import { User } from '@/types';
 
 const ProfilePage = () => {
   const { user, loading } = useAuth();
@@ -68,10 +69,7 @@ const ProfilePage = () => {
 
   // Define form schema
   const formSchema = z.object({
-    firstName: z.string().min(2, {
-      message: "Le prénom doit contenir au moins 2 caractères."
-    }),
-    lastName: z.string().min(2, {
+    name: z.string().min(2, {
       message: "Le nom doit contenir au moins 2 caractères."
     }),
     email: z.string().email({
@@ -86,15 +84,13 @@ const ProfilePage = () => {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      firstName: userProfile?.firstName || user?.firstName || "",
-      lastName: userProfile?.lastName || user?.lastName || "",
+      name: userProfile?.name || user?.name || "",
       email: userProfile?.email || user?.email || "",
       phone: userProfile?.phone || user?.phone || "",
     },
     // Important: update form values when userProfile changes
     values: {
-      firstName: userProfile?.firstName || user?.firstName || "",
-      lastName: userProfile?.lastName || user?.lastName || "",
+      name: userProfile?.name || user?.name || "",
       email: userProfile?.email || user?.email || "",
       phone: userProfile?.phone || user?.phone || "",
     }
@@ -149,8 +145,7 @@ const ProfilePage = () => {
   // Cancel editing
   const handleCancel = () => {
     form.reset({
-      firstName: userProfile?.firstName || user?.firstName || "",
-      lastName: userProfile?.lastName || user?.lastName || "",
+      name: userProfile?.name || user?.name || "",
       email: userProfile?.email || user?.email || "",
       phone: userProfile?.phone || user?.phone || "",
     });
@@ -184,40 +179,22 @@ const ProfilePage = () => {
               <CardContent>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <FormField
-                        control={form.control}
-                        name="firstName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Prénom</FormLabel>
-                            <FormControl>
-                              <Input 
-                                {...field} 
-                                disabled={!isEditing || isSubmitting} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                      <FormField
-                        control={form.control}
-                        name="lastName"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Nom</FormLabel>
-                            <FormControl>
-                              <Input 
-                                {...field} 
-                                disabled={!isEditing || isSubmitting} 
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                    <FormField
+                      control={form.control}
+                      name="name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Nom complet</FormLabel>
+                          <FormControl>
+                            <Input 
+                              {...field} 
+                              disabled={!isEditing || isSubmitting} 
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     
                     <FormField
                       control={form.control}
@@ -302,10 +279,10 @@ const ProfilePage = () => {
                 <div className="bg-primary/10 p-6 rounded-full mb-4">
                   <UserIcon className="h-12 w-12 text-primary" />
                 </div>
-                <h3 className="text-xl font-semibold">{userProfile?.firstName || user?.firstName} {userProfile?.lastName || user?.lastName}</h3>
+                <h3 className="text-xl font-semibold">{userProfile?.name || user?.name}</h3>
                 <p className="text-muted-foreground mb-4">{userProfile?.email || user?.email}</p>
                 <div className="bg-primary/20 text-primary font-medium rounded-full px-4 py-1">
-                  {userProfile?.userType || user?.userType}
+                  {userProfile?.role || user?.role}
                 </div>
               </CardContent>
             </Card>

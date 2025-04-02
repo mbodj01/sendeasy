@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -38,7 +39,7 @@ const ReservationsPage = () => {
           
           // Fetch reservations from API based on user type
           if (user.role === 'GP') {
-            userReservations = await reservationService.getEventReservations(user.id);
+            userReservations = await reservationService.getGPReservations(user.id);
           } else {
             userReservations = await reservationService.getUserReservations(user.id);
           }

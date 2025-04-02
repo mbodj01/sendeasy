@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
-import { Notification as AppNotification, User } from '@/types';
+import { User, Notification as AppNotification } from '@/types';
 
 interface LocalNotification {
   id: string;
@@ -150,7 +150,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     try {
       if (useApi) {
-        const response = await authService.register(userData);
+        const response = await authService.register({
+          email: userData.email,
+          password: userData.password,
+          name: userData.name,
+          phone: userData.phone || '',
+          role: userData.role
+        });
         setUser(response.user);
         localStorage.setItem('user', JSON.stringify(response.user));
         
