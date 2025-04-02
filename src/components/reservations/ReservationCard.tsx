@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -60,6 +59,32 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
   };
   
   const statusBadge = getStatusBadge();
+  
+  const renderActions = () => {
+    if (isGP && reservation.status === 'EN_ATTENTE' && onAccept && onReject) {
+      return (
+        <div className="p-4 bg-secondary/50 border-t border-gray-100">
+          <div className="flex gap-3">
+            <Button 
+              variant="default" 
+              className="flex-1"
+              onClick={() => onAccept(reservation.id)}
+            >
+              Accepter
+            </Button>
+            <Button 
+              variant="outline" 
+              className="flex-1"
+              onClick={() => onReject(reservation.id)}
+            >
+              Refuser
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
   
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden glass">
@@ -126,27 +151,7 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
         </div>
       </div>
       
-      {/* Actions section for GP */}
-      {isGP && reservation.status === 'EN_ATTENTE' && onAccept && onReject && (
-        <div className="p-4 bg-secondary/50 border-t border-gray-100">
-          <div className="flex gap-3">
-            <Button 
-              variant="default" 
-              className="flex-1"
-              onClick={() => onAccept(reservation.id)}
-            >
-              Accepter
-            </Button>
-            <Button 
-              variant="outline" 
-              className="flex-1"
-              onClick={() => onReject(reservation.id)}
-            >
-              Refuser
-            </Button>
-          </div>
-        </div>
-      )}
+      {renderActions()}
     </div>
   );
 };

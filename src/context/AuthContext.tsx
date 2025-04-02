@@ -1,21 +1,9 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
+import { Notification as AppNotification, User } from '@/types';
 
-// Type definitions
-export type UserType = 'GP' | 'Expéditeur';
-
-export interface User {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  phone: string;
-  userType: UserType;
-}
-
-export interface Notification {
+interface LocalNotification {
   id: string;
   title: string;
   message: string;
@@ -29,32 +17,28 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (userData: Omit<User, 'id'> & { password: string }) => Promise<void>;
   logout: () => Promise<void>;
-  notifications: Notification[];
+  notifications: LocalNotification[];
   markNotificationAsRead: (id: string) => void;
 }
 
-// Create the context
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Mock data for demonstration purposes - Nous conservons ceci pour le développement hors ligne
 const MOCK_USERS = [
   {
     id: '1',
     email: 'gp@example.com',
     password: 'password',
-    firstName: 'Jean',
-    lastName: 'Dupont',
+    name: 'Jean Dupont',
     phone: '0123456789',
-    userType: 'GP' as UserType
+    role: 'GP' as const
   },
   {
     id: '2',
     email: 'expediteur@example.com',
     password: 'password',
-    firstName: 'Marie',
-    lastName: 'Martin',
+    name: 'Marie Martin', 
     phone: '0123456789',
-    userType: 'Expéditeur' as UserType
+    role: 'EXPEDITEUR' as const
   }
 ];
 
@@ -75,30 +59,25 @@ const MOCK_NOTIFICATIONS = [
   }
 ];
 
-// Provider component
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [useApi, setUseApi] = useState(true); // Pour basculer entre l'API et les données simulées
+  const [notifications, setNotifications] = useState<LocalNotification[]>([]);
+  const [useApi, setUseApi] = useState(true);
 
-  // Check for existing session on mount
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser) {
       const parsedUser = JSON.parse(storedUser);
       setUser(parsedUser);
       
-      // Charger les notifications de l'utilisateur
       if (useApi) {
         loadUserNotifications(parsedUser.id);
       } else {
-        // Fallback aux notifications simulées
         const storedNotifications = localStorage.getItem('notifications');
         if (storedNotifications) {
           setNotifications(JSON.parse(storedNotifications));
         } else {
-          // Set mock notifications for demonstration
           setNotifications(MOCK_NOTIFICATIONS);
           localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
         }
@@ -107,14 +86,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   }, [useApi]);
 
-  // Charger les notifications de l'utilisateur depuis l'API
   const loadUserNotifications = async (userId: string) => {
     try {
-      const notifs = await notificationService.getUserNotifications(userId);
-      setNotifications(notifs);
+      const apiNotifs = await notificationService.getUserNotifications(userId);
+      
+      const convertedNotifs: LocalNotification[] = apiNotifs.map(n => ({
+        id: n.id,
+        title: n.title || 'Notification',
+        message: n.message,
+        read: n.read || false,
+        date: new Date(n.createdAt)
+      }));
+      
+      setNotifications(convertedNotifs);
     } catch (error) {
       console.error('Error loading notifications:', error);
-      // En cas d'erreur, on utilise les notifications stockées localement ou simulées
       const storedNotifications = localStorage.getItem('notifications');
       if (storedNotifications) {
         setNotifications(JSON.parse(storedNotifications));
@@ -124,21 +110,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Login function
   const login = async (email: string, password: string) => {
     setLoading(true);
     
     try {
       if (useApi) {
-        // Utiliser l'API
         const response = await authService.login({ email, password });
         setUser(response.user);
         localStorage.setItem('user', JSON.stringify(response.user));
         
-        // Charger les notifications
         await loadUserNotifications(response.user.id);
       } else {
-        // Utiliser les données simulées
         const matchedUser = MOCK_USERS.find(
           u => u.email === email && u.password === password
         );
@@ -147,14 +129,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error('Identifiants invalides');
         }
         
-        // Omit password before storing
         const { password: _, ...userWithoutPassword } = matchedUser;
         
-        // Save to state and localStorage
         setUser(userWithoutPassword);
         localStorage.setItem('user', JSON.stringify(userWithoutPassword));
         
-        // Set mock notifications
         setNotifications(MOCK_NOTIFICATIONS);
         localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
       }
@@ -166,42 +145,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Register function
   const register = async (userData: Omit<User, 'id'> & { password: string }) => {
     setLoading(true);
     
     try {
       if (useApi) {
-        // Utiliser l'API
         const response = await authService.register(userData);
         setUser(response.user);
         localStorage.setItem('user', JSON.stringify(response.user));
         
-        // Initialiser les notifications
         setNotifications([]);
       } else {
-        // Mock registration
         const newUser = {
           ...userData,
-          id: Math.random().toString(36).substr(2, 9) // Generate a random ID
+          id: Math.random().toString(36).substr(2, 9)
         };
         
-        // Check if email already exists
         if (MOCK_USERS.some(u => u.email === userData.email)) {
           throw new Error('Cet email est déjà utilisé');
         }
         
-        // Add to mock users (in a real app, this would be an API call)
         MOCK_USERS.push({...newUser, password: userData.password});
         
-        // Omit password before storing
         const { password: _, ...userWithoutPassword } = newUser;
         
-        // Save to state and localStorage
         setUser(userWithoutPassword);
         localStorage.setItem('user', JSON.stringify(userWithoutPassword));
         
-        // Initialize empty notifications
         setNotifications([]);
         localStorage.setItem('notifications', JSON.stringify([]));
       }
@@ -213,7 +183,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Logout function
   const logout = async () => {
     setUser(null);
     setNotifications([]);
@@ -221,17 +190,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('notifications');
   };
 
-  // Mark notification as read
   const markNotificationAsRead = async (id: string) => {
     try {
       if (useApi && user) {
-        // Utiliser l'API
         await notificationService.markNotificationAsRead(id);
-        
-        // Recharger les notifications
         await loadUserNotifications(user.id);
       } else {
-        // Utiliser les données locales
         const updatedNotifications = notifications.map(notification => 
           notification.id === id ? { ...notification, read: true } : notification
         );
@@ -261,7 +225,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
-// Custom hook to use the auth context
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {

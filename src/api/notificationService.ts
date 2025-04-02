@@ -19,5 +19,12 @@ export const notificationService = {
   // Récupérer les notifications d'un utilisateur
   getUserNotifications: async (userId: string): Promise<Notification[]> => {
     return fetchApi(`/api/notifications?userId=${userId}`);
+  },
+
+  // Marquer une notification comme lue
+  markNotificationAsRead: async (id: string): Promise<Notification> => {
+    return fetchApi(`/api/notifications/${id}/read`, {
+      method: 'PUT'
+    });
   }
 };

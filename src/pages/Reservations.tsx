@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -28,8 +27,6 @@ const ReservationsPage = () => {
   const { toast } = useToast();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   
-  // Move all returns after hooks declarations
-  
   useEffect(() => {
     // Only fetch if user is logged in
     if (user) {
@@ -40,8 +37,8 @@ const ReservationsPage = () => {
           let userReservations: Reservation[] = [];
           
           // Fetch reservations from API based on user type
-          if (user.userType === 'GP') {
-            userReservations = await reservationService.getGPReservations(user.id);
+          if (user.role === 'GP') {
+            userReservations = await reservationService.getEventReservations(user.id);
           } else {
             userReservations = await reservationService.getUserReservations(user.id);
           }
@@ -67,12 +64,12 @@ const ReservationsPage = () => {
   const handleAcceptReservation = async (id: string) => {
     try {
       // Call API to accept reservation
-      await reservationService.updateReservationStatus(id, { status: 'accepted' });
+      await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
-          ? { ...reservation, status: 'accepted' as const } 
+          ? { ...reservation, status: 'ACCEPTE' } 
           : reservation
       );
       
@@ -96,12 +93,12 @@ const ReservationsPage = () => {
   const handleRejectReservation = async (id: string) => {
     try {
       // Call API to reject reservation
-      await reservationService.updateReservationStatus(id, { status: 'rejected' });
+      await reservationService.updateReservationStatus(id, { status: 'REFUSE' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
-          ? { ...reservation, status: 'rejected' as const } 
+          ? { ...reservation, status: 'REFUSE' } 
           : reservation
       );
       
@@ -146,7 +143,7 @@ const ReservationsPage = () => {
   };
   
   // Get reservations by status
-  const getReservationsByStatus = (status: 'pending' | 'accepted' | 'rejected') => {
+  const getReservationsByStatus = (status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE') => {
     return reservations.filter(reservation => reservation.status === status);
   };
   
@@ -158,11 +155,11 @@ const ReservationsPage = () => {
   // Determine if user can delete a reservation
   const canDeleteReservation = (reservation: Reservation) => {
     // Expediteurs can only delete pending reservations
-    if (user.userType === 'Expéditeur') {
-      return reservation.status === 'pending';
+    if (user.role === 'EXPEDITEUR') {
+      return reservation.status === 'EN_ATTENTE';
     }
     // GPs can delete any reservation
-    return user.userType === 'GP';
+    return user.role === 'GP';
   };
   
   return (
@@ -178,37 +175,37 @@ const ReservationsPage = () => {
           <div className="text-center py-12 bg-white rounded-xl shadow-sm glass">
             <h3 className="text-lg font-medium mb-2">Aucune réservation</h3>
             <p className="text-muted-foreground">
-              {user.userType === 'GP'
+              {user.role === 'GP'
                 ? "Vous n'avez pas encore reçu de demandes de réservation."
                 : "Vous n'avez pas encore effectué de réservation."
               }
             </p>
           </div>
         ) : (
-          <Tabs defaultValue="pending">
+          <Tabs defaultValue="EN_ATTENTE">
             <TabsList className="mb-6">
-              <TabsTrigger value="pending">
-                En attente ({getReservationsByStatus('pending').length})
+              <TabsTrigger value="EN_ATTENTE">
+                En attente ({getReservationsByStatus('EN_ATTENTE').length})
               </TabsTrigger>
-              <TabsTrigger value="accepted">
-                Acceptées ({getReservationsByStatus('accepted').length})
+              <TabsTrigger value="ACCEPTE">
+                Acceptées ({getReservationsByStatus('ACCEPTE').length})
               </TabsTrigger>
-              <TabsTrigger value="rejected">
-                Refusées ({getReservationsByStatus('rejected').length})
+              <TabsTrigger value="REFUSE">
+                Refusées ({getReservationsByStatus('REFUSE').length})
               </TabsTrigger>
               <TabsTrigger value="all">
                 Toutes ({reservations.length})
               </TabsTrigger>
             </TabsList>
             
-            <TabsContent value="pending" className="space-y-6">
-              {getReservationsByStatus('pending').length > 0 ? (
-                getReservationsByStatus('pending').map(reservation => (
+            <TabsContent value="EN_ATTENTE" className="space-y-6">
+              {getReservationsByStatus('EN_ATTENTE').length > 0 ? (
+                getReservationsByStatus('EN_ATTENTE').map(reservation => (
                   <div key={reservation.id} className="relative">
                     <ReservationCard
                       reservation={reservation}
-                      onAccept={user.userType === 'GP' ? handleAcceptReservation : undefined}
-                      onReject={user.userType === 'GP' ? handleRejectReservation : undefined}
+                      onAccept={user.role === 'GP' ? handleAcceptReservation : undefined}
+                      onReject={user.role === 'GP' ? handleRejectReservation : undefined}
                     />
                     {canDeleteReservation(reservation) && (
                       <AlertDialog>
@@ -251,14 +248,14 @@ const ReservationsPage = () => {
               )}
             </TabsContent>
             
-            <TabsContent value="accepted" className="space-y-6">
-              {getReservationsByStatus('accepted').length > 0 ? (
-                getReservationsByStatus('accepted').map(reservation => (
+            <TabsContent value="ACCEPTE" className="space-y-6">
+              {getReservationsByStatus('ACCEPTE').length > 0 ? (
+                getReservationsByStatus('ACCEPTE').map(reservation => (
                   <div key={reservation.id} className="relative">
                     <ReservationCard
                       reservation={reservation}
                     />
-                    {user.userType === 'GP' && (
+                    {user.role === 'GP' && (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <button 
@@ -299,14 +296,14 @@ const ReservationsPage = () => {
               )}
             </TabsContent>
             
-            <TabsContent value="rejected" className="space-y-6">
-              {getReservationsByStatus('rejected').length > 0 ? (
-                getReservationsByStatus('rejected').map(reservation => (
+            <TabsContent value="REFUSE" className="space-y-6">
+              {getReservationsByStatus('REFUSE').length > 0 ? (
+                getReservationsByStatus('REFUSE').map(reservation => (
                   <div key={reservation.id} className="relative">
                     <ReservationCard
                       reservation={reservation}
                     />
-                    {user.userType === 'GP' && (
+                    {user.role === 'GP' && (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <button 
@@ -352,10 +349,10 @@ const ReservationsPage = () => {
                 <div key={reservation.id} className="relative">
                   <ReservationCard
                     reservation={reservation}
-                    onAccept={user.userType === 'GP' && reservation.status === 'pending' ? handleAcceptReservation : undefined}
-                    onReject={user.userType === 'GP' && reservation.status === 'pending' ? handleRejectReservation : undefined}
+                    onAccept={user.role === 'GP' && reservation.status === 'EN_ATTENTE' ? handleAcceptReservation : undefined}
+                    onReject={user.role === 'GP' && reservation.status === 'EN_ATTENTE' ? handleRejectReservation : undefined}
                   />
-                  {(user.userType === 'GP' || (user.userType === 'Expéditeur' && reservation.status === 'pending')) && (
+                  {(user.role === 'GP' || (user.role === 'EXPEDITEUR' && reservation.status === 'EN_ATTENTE')) && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <button 

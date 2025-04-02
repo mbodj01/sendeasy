@@ -55,4 +55,6 @@ export interface Notification {
   userId: string;
   message: string;
   createdAt: Date;
+  read?: boolean;
+  title?: string;
 }

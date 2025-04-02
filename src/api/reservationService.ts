@@ -30,6 +30,11 @@ export const reservationService = {
     return fetchApi(`/api/reservations?expediteurId=${expediteurId}`);
   },
   
+  // Récupérer les réservations pour un GP
+  getGPReservations: async (gpId: string): Promise<Reservation[]> => {
+    return fetchApi(`/api/reservations?gpId=${gpId}`);
+  },
+  
   // Récupérer les réservations pour un événement
   getEventReservations: async (eventId: string): Promise<Reservation[]> => {
     return fetchApi(`/api/reservations?eventId=${eventId}`);

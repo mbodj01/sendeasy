@@ -1,10 +1,8 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import PageLayout from '@/components/layout/PageLayout';
 import ReservationForm from '@/components/reservation/ReservationForm';
-import { mockGPs } from '@/data/mockData';
 import { GP } from '@/types';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
