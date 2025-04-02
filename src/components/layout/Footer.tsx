@@ -1,8 +1,11 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 
 const Footer = () => {
+  const { user } = useAuth();
+  
   return (
     <footer className="bg-white py-12 border-t border-gray-100">
       <div className="container mx-auto px-6">
@@ -32,16 +35,42 @@ const Footer = () => {
                   Rechercher un GP
                 </Link>
               </li>
-              <li>
-                <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  Connexion
-                </Link>
-              </li>
-              <li>
-                <Link to="/register" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  Inscription
-                </Link>
-              </li>
+              {user ? (
+                <>
+                  <li>
+                    <Link to="/profile" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      Mon profil
+                    </Link>
+                  </li>
+                  {user.userType === 'GP' && (
+                    <li>
+                      <Link to="/dashboard" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                        Tableau de bord
+                      </Link>
+                    </li>
+                  )}
+                  {user.userType === 'Expéditeur' && (
+                    <li>
+                      <Link to="/reservations" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                        Mes réservations
+                      </Link>
+                    </li>
+                  )}
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      Connexion
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/register" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+                      Inscription
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
           

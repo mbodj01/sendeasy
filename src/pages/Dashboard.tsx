@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { mockReservations, mockGPs } from '@/data/mockData';
 import { Reservation, GP } from '@/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Users, Clock, Package, ArrowUp, ArrowDown } from 'lucide-react';
+import { Loader2, Plus, Users, Clock, Package, ArrowUp, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,6 +31,17 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import ReservationCard from '@/components/reservations/ReservationCard';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const DashboardPage = () => {
   const { user } = useAuth();
@@ -143,6 +154,30 @@ const DashboardPage = () => {
       toast({
         title: "Erreur",
         description: "Impossible de refuser la réservation",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  // Handler for deleting reservations
+  const handleDeleteReservation = async (id: string) => {
+    try {
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      // Update local state
+      const updatedReservations = reservations.filter(reservation => reservation.id !== id);
+      
+      setReservations(updatedReservations);
+      
+      toast({
+        title: "Réservation supprimée",
+        description: "La réservation a été supprimée avec succès"
+      });
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer la réservation",
         variant: "destructive"
       });
     }
@@ -272,7 +307,7 @@ const DashboardPage = () => {
                 Ajouter un voyage
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[525px]">
+            <DialogContent className="sm:max-w-[525px] w-[95%] mx-auto">
               <DialogHeader>
                 <DialogTitle>Ajouter un nouveau voyage</DialogTitle>
                 <DialogDescription>
@@ -484,17 +519,88 @@ const DashboardPage = () => {
             <div className="space-y-6 mb-10">
               {pendingReservations.length > 0 ? (
                 pendingReservations.map(reservation => (
-                  <ReservationCard
-                    key={reservation.id}
-                    reservation={reservation}
-                    onAccept={handleAcceptReservation}
-                    onReject={handleRejectReservation}
-                  />
+                  <div key={reservation.id} className="relative">
+                    <ReservationCard
+                      reservation={reservation}
+                      onAccept={handleAcceptReservation}
+                      onReject={handleRejectReservation}
+                    />
+                    <div className="absolute top-4 right-4">
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Cette action est irréversible. La réservation sera définitivement supprimée
+                              de votre tableau de bord.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteReservation(reservation.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
                 ))
               ) : (
                 <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
                   <p className="text-muted-foreground">
                     Aucune demande de réservation en attente
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Accepted Reservations */}
+            <h2 className="text-xl font-semibold mb-4">Réservations acceptées</h2>
+            <div className="space-y-6 mb-10">
+              {acceptedReservations.length > 0 ? (
+                acceptedReservations.map(reservation => (
+                  <div key={reservation.id} className="relative">
+                    <ReservationCard
+                      reservation={reservation}
+                      onAccept={() => {}}
+                      onReject={() => {}}
+                    />
+                    <div className="absolute top-4 right-4">
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Cette action est irréversible. La réservation sera définitivement supprimée
+                              de votre tableau de bord.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => handleDeleteReservation(reservation.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
+                  <p className="text-muted-foreground">
+                    Aucune réservation acceptée pour le moment
                   </p>
                 </div>
               )}
