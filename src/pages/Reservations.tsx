@@ -26,40 +26,47 @@ const ReservationsPage = () => {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  
+  // Redirect if not logged in
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
   
   useEffect(() => {
-    // Only fetch if user is logged in
-    if (user) {
-      const fetchReservations = async () => {
-        setLoading(true);
-        
-        try {
-          let userReservations: Reservation[] = [];
-          
-          // Fetch reservations from API based on user type
-          if (user.role === 'GP') {
-            userReservations = await reservationService.getGPReservations(user.id);
-          } else {
-            userReservations = await reservationService.getUserReservations(user.id);
-          }
-          
-          setReservations(userReservations);
-        } catch (error) {
-          console.error('Error fetching reservations:', error);
-          toast({
-            title: "Erreur",
-            description: "Impossible de charger les réservations. Veuillez réessayer plus tard.",
-            variant: "destructive"
-          });
-        } finally {
-          setLoading(false);
-        }
-      };
+    const fetchReservations = async () => {
+      setLoading(true);
       
-      fetchReservations();
-    }
-  }, [user, toast]);
+      try {
+        // Simulate API call delay
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // In a real app, this would be an API call filtered by user ID
+        if (user.userType === 'GP') {
+          // GPs see reservations made to them
+          const gpReservations = mockReservations.map(res => ({
+            ...res,
+            // Simulate that the current user is the GP
+            gpId: user.id
+          }));
+          setReservations(gpReservations);
+        } else {
+          // Expéditeurs see their own reservations
+          const userReservations = mockReservations.map(res => ({
+            ...res,
+            // Simulate that the current user is the reservation creator
+            userId: user.id
+          }));
+          setReservations(userReservations);
+        }
+      } catch (error) {
+        console.error('Error fetching reservations:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchReservations();
+  }, [user]);
   
   // Handler for GPs to accept reservations
   const handleAcceptReservation = async (id: string) => {
@@ -146,21 +153,6 @@ const ReservationsPage = () => {
   // Get reservations by status
   const getReservationsByStatus = (status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE') => {
     return reservations.filter(reservation => reservation.status === status);
-  };
-  
-  // Redirect if not logged in - moved after all hooks
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  
-  // Determine if user can delete a reservation
-  const canDeleteReservation = (reservation: Reservation) => {
-    // Expediteurs can only delete pending reservations
-    if (user.role === 'EXPEDITEUR') {
-      return reservation.status === 'EN_ATTENTE';
-    }
-    // GPs can delete any reservation
-    return user.role === 'GP';
   };
   
   return (

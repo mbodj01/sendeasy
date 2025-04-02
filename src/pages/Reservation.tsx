@@ -20,6 +20,16 @@ const ReservationPage = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [reserved, setReserved] = useState<boolean>(false);
   
+  // Redirect if not logged in
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  // Redirect if user is not an "Expéditeur"
+  if (user && user.userType !== 'Expéditeur') {
+    return <Navigate to="/search" replace />;
+  }
+  
   useEffect(() => {
     const fetchGP = async () => {
       setLoading(true);
@@ -46,7 +56,6 @@ const ReservationPage = () => {
     setReserved(true);
   };
   
-  // All hooks must be called before any conditional returns
   if (loading) {
     return (
       <PageLayout>
