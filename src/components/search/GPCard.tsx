@@ -32,9 +32,9 @@ const GPCard: React.FC<GPCardProps> = ({ gp }) => {
           <div className="flex items-center text-sm text-muted-foreground">
             <Calendar className="mr-2 h-4 w-4" />
             <div>
-              <span>Départ: {format(gp.departureDate, 'PPP', { locale: fr })}</span>
+              <span>Départ: {format(new Date(gp.departureDate), 'PPP', { locale: fr })}</span>
               <span className="mx-2">•</span>
-              <span>Arrivée: {format(gp.arrivalDate, 'PPP', { locale: fr })}</span>
+              <span>Arrivée: {format(new Date(gp.arrivalDate), 'PPP', { locale: fr })}</span>
             </div>
           </div>
 

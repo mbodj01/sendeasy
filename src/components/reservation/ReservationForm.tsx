@@ -69,13 +69,11 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
       });
       
       // Envoyer une notification au GP
-      if (gp.userId) {
-        await notificationService.sendNotification({
-          userId: gp.userId,
-          title: "Nouvelle demande de réservation",
-          message: `${user.firstName} ${user.lastName} a fait une demande de réservation pour votre voyage vers ${gp.destination}.`
-        });
-      }
+      await notificationService.sendNotification({
+        userId: gp.user.id,
+        title: "Nouvelle demande de réservation",
+        message: `${user.firstName} ${user.lastName} a fait une demande de réservation pour votre voyage vers ${gp.destination}.`
+      });
       
       toast({
         title: "Réservation effectuée",
