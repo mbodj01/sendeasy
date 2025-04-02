@@ -31,13 +31,16 @@ const LoginForm = () => {
     setIsSubmitting(true);
     
     try {
+      // Utilisation du service d'authentification via le contexte
       await login(email, password);
+      
       toast({
         title: "Connexion réussie",
         description: "Vous êtes maintenant connecté"
       });
       navigate('/search');
     } catch (error) {
+      console.error('Login error:', error);
       toast({
         title: "Erreur de connexion",
         description: error instanceof Error ? error.message : "Une erreur est survenue lors de la connexion",

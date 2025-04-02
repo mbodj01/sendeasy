@@ -10,6 +10,8 @@ import { GP } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { reservationService } from '@/api/reservationService';
+import { notificationService } from '@/api/notificationService';
 
 interface ReservationFormProps {
   gp: GP;
@@ -58,17 +60,22 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
     setIsSubmitting(true);
     
     try {
-      // Simulate API call delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // In a real application, this would be an API call to create the reservation
-      console.log('Creating reservation:', {
+      // Créer la réservation via l'API
+      const reservation = await reservationService.createReservation({
         gpId: gp.id,
         userId: user.id,
         kg,
-        description,
-        totalPrice: kg * gp.pricePerKg
+        description
       });
+      
+      // Envoyer une notification au GP
+      if (gp.userId) {
+        await notificationService.sendNotification({
+          userId: gp.userId,
+          title: "Nouvelle demande de réservation",
+          message: `${user.firstName} ${user.lastName} a fait une demande de réservation pour votre voyage vers ${gp.destination}.`
+        });
+      }
       
       toast({
         title: "Réservation effectuée",
@@ -77,6 +84,7 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
       
       onReservationComplete();
     } catch (error) {
+      console.error('Error creating reservation:', error);
       toast({
         title: "Erreur",
         description: "Une erreur s'est produite lors de la réservation",

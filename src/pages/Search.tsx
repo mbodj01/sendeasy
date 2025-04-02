@@ -5,9 +5,10 @@ import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import SearchForm from '@/components/search/SearchForm';
 import GPCard from '@/components/search/GPCard';
-import { mockGPs } from '@/data/mockData';
 import { GP } from '@/types';
 import { Loader2 } from 'lucide-react';
+import { eventService } from '@/api/eventService';
+import { useToast } from '@/hooks/use-toast';
 
 const SearchPage = () => {
   const { user } = useAuth();
@@ -15,27 +16,34 @@ const SearchPage = () => {
   const [filteredGps, setFilteredGps] = useState<GP[]>([]);
   const [loading, setLoading] = useState(true);
   const [searched, setSearched] = useState(false);
+  const { toast } = useToast();
 
-  // Redirect if not logged in
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
+  // useEffect pour charger les événements au chargement de la page
   useEffect(() => {
-    // Simulate API call with delay
-    const fetchGPs = () => {
+    const fetchEvents = async () => {
       setLoading(true);
-      setTimeout(() => {
-        setGps(mockGPs);
-        setFilteredGps(mockGPs);
+      try {
+        const events = await eventService.getEvents();
+        setGps(events);
+        setFilteredGps(events);
+      } catch (error) {
+        console.error('Error fetching events:', error);
+        toast({
+          title: "Erreur",
+          description: "Impossible de charger les voyages. Veuillez réessayer plus tard.",
+          variant: "destructive"
+        });
+      } finally {
         setLoading(false);
-      }, 1000);
+      }
     };
 
-    fetchGPs();
-  }, []);
+    if (user) {
+      fetchEvents();
+    }
+  }, [user, toast]);
 
-  const handleSearch = (filters: {
+  const handleSearch = async (filters: {
     destination: string;
     date?: Date;
     minAvailableKg?: number;
@@ -44,56 +52,53 @@ const SearchPage = () => {
     setLoading(true);
     setSearched(true);
     
-    // Filter GPs based on search criteria
-    const filtered = gps.filter((gp) => {
-      // Filter by destination (required)
-      if (filters.destination && gp.destination !== filters.destination) {
-        return false;
-      }
+    try {
+      // Récupérer les événements filtrés par destination depuis l'API
+      let filteredEvents = await eventService.getEvents(filters.destination);
       
-      // Filter by date (optional)
+      // Filtres supplémentaires côté client
       if (filters.date) {
-        const gpDate = new Date(
-          gp.departureDate.getFullYear(),
-          gp.departureDate.getMonth(),
-          gp.departureDate.getDate()
+        filteredEvents = filteredEvents.filter(event => {
+          const eventDate = new Date(event.departureDate);
+          const filterDate = filters.date as Date;
+          
+          return (
+            eventDate.getFullYear() === filterDate.getFullYear() &&
+            eventDate.getMonth() === filterDate.getMonth() &&
+            eventDate.getDate() === filterDate.getDate()
+          );
+        });
+      }
+      
+      if (filters.minAvailableKg !== undefined) {
+        filteredEvents = filteredEvents.filter(event => 
+          event.availableKg >= (filters.minAvailableKg as number)
         );
-        const filterDate = new Date(
-          filters.date.getFullYear(),
-          filters.date.getMonth(),
-          filters.date.getDate()
+      }
+      
+      if (filters.maxPricePerKg !== undefined) {
+        filteredEvents = filteredEvents.filter(event => 
+          event.pricePerKg <= (filters.maxPricePerKg as number)
         );
-        
-        if (gpDate.getTime() !== filterDate.getTime()) {
-          return false;
-        }
       }
       
-      // Filter by minimum available kg (optional)
-      if (
-        filters.minAvailableKg !== undefined &&
-        gp.availableKg < filters.minAvailableKg
-      ) {
-        return false;
-      }
-      
-      // Filter by maximum price per kg (optional)
-      if (
-        filters.maxPricePerKg !== undefined &&
-        gp.pricePerKg > filters.maxPricePerKg
-      ) {
-        return false;
-      }
-      
-      return true;
-    });
-    
-    // Simulate delay
-    setTimeout(() => {
-      setFilteredGps(filtered);
+      setFilteredGps(filteredEvents);
+    } catch (error) {
+      console.error('Error searching events:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de rechercher des voyages. Veuillez réessayer plus tard.",
+        variant: "destructive"
+      });
+    } finally {
       setLoading(false);
-    }, 800);
+    }
   };
+
+  // Redirect if not logged in
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
   return (
     <PageLayout>

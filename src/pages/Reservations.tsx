@@ -4,17 +4,29 @@ import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import ReservationCard from '@/components/reservations/ReservationCard';
-import { mockReservations } from '@/data/mockData';
 import { Reservation } from '@/types';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import { reservationService } from '@/api/reservationService';
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const ReservationsPage = () => {
   const { user } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   
   // Move all returns after hooks declarations
   
@@ -25,29 +37,23 @@ const ReservationsPage = () => {
         setLoading(true);
         
         try {
-          // Simulate API call delay
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          let userReservations: Reservation[] = [];
           
-          // In a real app, this would be an API call filtered by user ID
+          // Fetch reservations from API based on user type
           if (user.userType === 'GP') {
-            // GPs see reservations made to them
-            const gpReservations = mockReservations.map(res => ({
-              ...res,
-              // Simulate that the current user is the GP
-              gpId: user.id
-            }));
-            setReservations(gpReservations);
+            userReservations = await reservationService.getGPReservations(user.id);
           } else {
-            // Expéditeurs see their own reservations
-            const userReservations = mockReservations.map(res => ({
-              ...res,
-              // Simulate that the current user is the reservation creator
-              userId: user.id
-            }));
-            setReservations(userReservations);
+            userReservations = await reservationService.getUserReservations(user.id);
           }
+          
+          setReservations(userReservations);
         } catch (error) {
           console.error('Error fetching reservations:', error);
+          toast({
+            title: "Erreur",
+            description: "Impossible de charger les réservations. Veuillez réessayer plus tard.",
+            variant: "destructive"
+          });
         } finally {
           setLoading(false);
         }
@@ -55,13 +61,13 @@ const ReservationsPage = () => {
       
       fetchReservations();
     }
-  }, [user]);
+  }, [user, toast]);
   
   // Handler for GPs to accept reservations
   const handleAcceptReservation = async (id: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
+      // Call API to accept reservation
+      await reservationService.updateReservationStatus(id, { status: 'accepted' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 
@@ -77,6 +83,7 @@ const ReservationsPage = () => {
         description: "L'expéditeur a été notifié de votre décision"
       });
     } catch (error) {
+      console.error('Error accepting reservation:', error);
       toast({
         title: "Erreur",
         description: "Impossible d'accepter la réservation",
@@ -88,8 +95,8 @@ const ReservationsPage = () => {
   // Handler for GPs to reject reservations
   const handleRejectReservation = async (id: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
+      // Call API to reject reservation
+      await reservationService.updateReservationStatus(id, { status: 'rejected' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 
@@ -105,9 +112,34 @@ const ReservationsPage = () => {
         description: "L'expéditeur a été notifié de votre décision"
       });
     } catch (error) {
+      console.error('Error rejecting reservation:', error);
       toast({
         title: "Erreur",
         description: "Impossible de refuser la réservation",
+        variant: "destructive"
+      });
+    }
+  };
+  
+  // Handler to delete a reservation
+  const handleDeleteReservation = async (id: string) => {
+    try {
+      // Call API to delete reservation
+      await reservationService.deleteReservation(id);
+      
+      // Update local state by removing the deleted reservation
+      const updatedReservations = reservations.filter(reservation => reservation.id !== id);
+      setReservations(updatedReservations);
+      
+      toast({
+        title: "Réservation supprimée",
+        description: "La réservation a été supprimée avec succès"
+      });
+    } catch (error) {
+      console.error('Error deleting reservation:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de supprimer la réservation",
         variant: "destructive"
       });
     }
@@ -122,6 +154,16 @@ const ReservationsPage = () => {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+  
+  // Determine if user can delete a reservation
+  const canDeleteReservation = (reservation: Reservation) => {
+    // Expediteurs can only delete pending reservations
+    if (user.userType === 'Expéditeur') {
+      return reservation.status === 'pending';
+    }
+    // GPs can delete any reservation
+    return user.userType === 'GP';
+  };
   
   return (
     <PageLayout>
@@ -162,12 +204,43 @@ const ReservationsPage = () => {
             <TabsContent value="pending" className="space-y-6">
               {getReservationsByStatus('pending').length > 0 ? (
                 getReservationsByStatus('pending').map(reservation => (
-                  <ReservationCard
-                    key={reservation.id}
-                    reservation={reservation}
-                    onAccept={user.userType === 'GP' ? handleAcceptReservation : undefined}
-                    onReject={user.userType === 'GP' ? handleRejectReservation : undefined}
-                  />
+                  <div key={reservation.id} className="relative">
+                    <ReservationCard
+                      reservation={reservation}
+                      onAccept={user.userType === 'GP' ? handleAcceptReservation : undefined}
+                      onReject={user.userType === 'GP' ? handleRejectReservation : undefined}
+                    />
+                    {canDeleteReservation(reservation) && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <button 
+                            onClick={() => setDeleteId(reservation.id)}
+                            className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
+                            aria-label="Supprimer la réservation"
+                          >
+                            <Trash2 className="h-5 w-5" />
+                          </button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Cette action ne peut pas être annulée. Cela supprimera définitivement votre réservation.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction 
+                              className="bg-red-600 hover:bg-red-700"
+                              onClick={() => handleDeleteReservation(reservation.id)}
+                            >
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
+                  </div>
                 ))
               ) : (
                 <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
@@ -181,10 +254,41 @@ const ReservationsPage = () => {
             <TabsContent value="accepted" className="space-y-6">
               {getReservationsByStatus('accepted').length > 0 ? (
                 getReservationsByStatus('accepted').map(reservation => (
-                  <ReservationCard
-                    key={reservation.id}
-                    reservation={reservation}
-                  />
+                  <div key={reservation.id} className="relative">
+                    <ReservationCard
+                      reservation={reservation}
+                    />
+                    {user.userType === 'GP' && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <button 
+                            onClick={() => setDeleteId(reservation.id)}
+                            className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
+                            aria-label="Supprimer la réservation"
+                          >
+                            <Trash2 className="h-5 w-5" />
+                          </button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Cette action ne peut pas être annulée. Cela supprimera définitivement cette réservation.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction 
+                              className="bg-red-600 hover:bg-red-700"
+                              onClick={() => handleDeleteReservation(reservation.id)}
+                            >
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
+                  </div>
                 ))
               ) : (
                 <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
@@ -198,10 +302,41 @@ const ReservationsPage = () => {
             <TabsContent value="rejected" className="space-y-6">
               {getReservationsByStatus('rejected').length > 0 ? (
                 getReservationsByStatus('rejected').map(reservation => (
-                  <ReservationCard
-                    key={reservation.id}
-                    reservation={reservation}
-                  />
+                  <div key={reservation.id} className="relative">
+                    <ReservationCard
+                      reservation={reservation}
+                    />
+                    {user.userType === 'GP' && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <button 
+                            onClick={() => setDeleteId(reservation.id)}
+                            className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
+                            aria-label="Supprimer la réservation"
+                          >
+                            <Trash2 className="h-5 w-5" />
+                          </button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Cette action ne peut pas être annulée. Cela supprimera définitivement cette réservation.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction 
+                              className="bg-red-600 hover:bg-red-700"
+                              onClick={() => handleDeleteReservation(reservation.id)}
+                            >
+                              Supprimer
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
+                  </div>
                 ))
               ) : (
                 <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
@@ -214,12 +349,43 @@ const ReservationsPage = () => {
             
             <TabsContent value="all" className="space-y-6">
               {reservations.map(reservation => (
-                <ReservationCard
-                  key={reservation.id}
-                  reservation={reservation}
-                  onAccept={user.userType === 'GP' && reservation.status === 'pending' ? handleAcceptReservation : undefined}
-                  onReject={user.userType === 'GP' && reservation.status === 'pending' ? handleRejectReservation : undefined}
-                />
+                <div key={reservation.id} className="relative">
+                  <ReservationCard
+                    reservation={reservation}
+                    onAccept={user.userType === 'GP' && reservation.status === 'pending' ? handleAcceptReservation : undefined}
+                    onReject={user.userType === 'GP' && reservation.status === 'pending' ? handleRejectReservation : undefined}
+                  />
+                  {(user.userType === 'GP' || (user.userType === 'Expéditeur' && reservation.status === 'pending')) && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <button 
+                          onClick={() => setDeleteId(reservation.id)}
+                          className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
+                          aria-label="Supprimer la réservation"
+                        >
+                          <Trash2 className="h-5 w-5" />
+                        </button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Cette action ne peut pas être annulée. Cela supprimera définitivement cette réservation.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Annuler</AlertDialogCancel>
+                          <AlertDialogAction 
+                            className="bg-red-600 hover:bg-red-700"
+                            onClick={() => handleDeleteReservation(reservation.id)}
+                          >
+                            Supprimer
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                </div>
               ))}
             </TabsContent>
           </Tabs>
