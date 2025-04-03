@@ -5,6 +5,7 @@ import { Notification } from '@/types';
 interface NotificationRequest {
   userId: string;
   message: string;
+  title: string; // Added title field to match usage
 }
 
 export const notificationService = {

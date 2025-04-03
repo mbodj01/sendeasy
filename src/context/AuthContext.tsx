@@ -203,7 +203,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const markNotificationAsRead = async (id: string) => {
     try {
       if (useApi && user) {
-        await notificationService.markAsRead(id);
+        await notificationService.markNotificationAsRead(id);
         await loadUserNotifications(user.id);
       } else {
         const updatedNotifications = notifications.map(notification => 
