@@ -42,14 +42,14 @@ const Footer = () => {
                       Mon profil
                     </Link>
                   </li>
-                  {user.userType === 'GP' && (
+                  {user.role === 'GP' && (
                     <li>
                       <Link to="/dashboard" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                         Tableau de bord
                       </Link>
                     </li>
                   )}
-                  {user.userType === 'Expéditeur' && (
+                  {user.role === 'EXPEDITEUR' && (
                     <li>
                       <Link to="/reservations" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
                         Mes réservations

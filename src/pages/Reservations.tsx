@@ -25,6 +25,7 @@ const ReservationsPage = () => {
   const { user } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const { toast } = useToast();
   
   // Redirect if not logged in
@@ -37,27 +38,23 @@ const ReservationsPage = () => {
       setLoading(true);
       
       try {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        let fetchedReservations: Reservation[] = [];
         
-        // In a real app, this would be an API call filtered by user ID
-        if (user.userType === 'GP') {
+        if (user.role === 'GP') {
           // GPs see reservations made to them
-          const gpReservations = mockReservations.map(res => ({
-            ...res,
-            // Simulate that the current user is the GP
-            gpId: user.id
-          }));
-          setReservations(gpReservations);
+          fetchedReservations = await reservationService.getUserReservations(user.id);
         } else {
           // Expéditeurs see their own reservations
-          const userReservations = mockReservations.map(res => ({
-            ...res,
-            // Simulate that the current user is the reservation creator
-            userId: user.id
-          }));
-          setReservations(userReservations);
+          fetchedReservations = await reservationService.getUserReservations(user.id);
         }
+        
+        // Ensure all reservations have the proper status format
+        const formattedReservations = fetchedReservations.map(res => ({
+          ...res,
+          status: res.status as 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE'
+        }));
+        
+        setReservations(formattedReservations);
       } catch (error) {
         console.error('Error fetching reservations:', error);
       } finally {
@@ -77,7 +74,7 @@ const ReservationsPage = () => {
       // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
-          ? { ...reservation, status: 'ACCEPTE' } 
+          ? { ...reservation, status: 'ACCEPTE' as const } 
           : reservation
       );
       
@@ -106,7 +103,7 @@ const ReservationsPage = () => {
       // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
-          ? { ...reservation, status: 'REFUSE' } 
+          ? { ...reservation, status: 'REFUSE' as const } 
           : reservation
       );
       
@@ -147,6 +144,15 @@ const ReservationsPage = () => {
         description: "Impossible de supprimer la réservation",
         variant: "destructive"
       });
+    }
+  };
+  
+  // Helper function to determine if a reservation can be deleted
+  const canDeleteReservation = (reservation: Reservation) => {
+    if (user.role === 'GP') {
+      return true; // GPs can always delete reservations
+    } else {
+      return reservation.status === 'EN_ATTENTE'; // Expéditeurs can only delete pending reservations
     }
   };
   

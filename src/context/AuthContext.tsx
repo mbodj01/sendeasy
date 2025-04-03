@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
@@ -171,7 +172,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error('Cet email est déjà utilisé');
         }
         
-        MOCK_USERS.push({...newUser, password: userData.password});
+        // Ensure phone is a string (required for mock users)
+        const phoneValue = userData.phone || '';
+        
+        MOCK_USERS.push({...newUser, phone: phoneValue, password: userData.password});
         
         const { password: _, ...userWithoutPassword } = newUser;
         
@@ -199,7 +203,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const markNotificationAsRead = async (id: string) => {
     try {
       if (useApi && user) {
-        await notificationService.markNotificationAsRead(id);
+        await notificationService.markAsRead(id);
         await loadUserNotifications(user.id);
       } else {
         const updatedNotifications = notifications.map(notification => 

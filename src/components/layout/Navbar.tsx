@@ -71,7 +71,7 @@ const Navbar = () => {
               <Link to="/reservations" className="font-medium link-hover">
                 Mes réservations
               </Link>
-              {user.userType === 'GP' && (
+              {user.role === 'GP' && (
                 <Link to="/dashboard" className="font-medium link-hover">
                   Tableau de bord
                 </Link>
@@ -117,7 +117,7 @@ const Navbar = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>{user.firstName} {user.lastName}</DropdownMenuLabel>
+                  <DropdownMenuLabel>{user.name}</DropdownMenuLabel>
                   <DropdownMenuLabel className="text-xs text-muted-foreground">
                     {user.email}
                   </DropdownMenuLabel>
@@ -177,7 +177,7 @@ const Navbar = () => {
                 >
                   Mes réservations
                 </Link>
-                {user.userType === 'GP' && (
+                {user.role === 'GP' && (
                   <Link 
                     to="/dashboard" 
                     className="text-lg py-2 border-b border-gray-100"

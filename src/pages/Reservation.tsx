@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -26,7 +27,7 @@ const ReservationPage = () => {
   }
   
   // Redirect if user is not an "Expéditeur"
-  if (user && user.userType !== 'Expéditeur') {
+  if (user && user.role !== 'EXPEDITEUR') {
     return <Navigate to="/search" replace />;
   }
   
@@ -67,16 +68,6 @@ const ReservationPage = () => {
         </div>
       </PageLayout>
     );
-  }
-  
-  // Redirect if not logged in - moved after all hooks
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-  
-  // Redirect if user is not an "Expéditeur" - moved after all hooks
-  if (user && user.role !== 'EXPEDITEUR') {
-    return <Navigate to="/search" replace />;
   }
   
   if (!gp) {

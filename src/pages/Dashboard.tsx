@@ -68,7 +68,7 @@ const DashboardPage = () => {
   }
   
   // Redirect if not a GP
-  if (user && user.userType !== 'GP') {
+  if (user && user.role !== 'GP') {
     return <Navigate to="/search" replace />;
   }
   
@@ -112,7 +112,7 @@ const DashboardPage = () => {
       // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
-          ? { ...reservation, status: 'accepted' as const } 
+          ? { ...reservation, status: 'ACCEPTE' as const } 
           : reservation
       );
       
@@ -140,7 +140,7 @@ const DashboardPage = () => {
       // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
-          ? { ...reservation, status: 'rejected' as const } 
+          ? { ...reservation, status: 'REFUSE' as const } 
           : reservation
       );
       
@@ -241,16 +241,17 @@ const DashboardPage = () => {
         id: Date.now().toString(),
         user: {
           id: user.id,
-          firstName: user.firstName,
-          lastName: user.lastName,
+          name: user.name,
           email: user.email,
-          phone: user.phone
+          phone: user.phone,
+          role: user.role
         },
         destination: formData.destination,
         departureDate: formData.departureDate,
         arrivalDate: formData.arrivalDate,
         pricePerKg: Number(formData.pricePerKg),
         availableKg: Number(formData.availableKg),
+        totalKg: Number(formData.availableKg),
         description: formData.description
       };
       
@@ -284,9 +285,9 @@ const DashboardPage = () => {
   };
   
   // Get stats
-  const pendingReservations = reservations.filter(r => r.status === 'pending');
-  const acceptedReservations = reservations.filter(r => r.status === 'accepted');
-  const totalKg = acceptedReservations.reduce((sum, r) => sum + r.kg, 0);
+  const pendingReservations = reservations.filter(r => r.status === 'EN_ATTENTE');
+  const acceptedReservations = reservations.filter(r => r.status === 'ACCEPTE');
+  const totalKg = acceptedReservations.reduce((sum, r) => sum + r.kgReserved, 0);
   const totalEarnings = acceptedReservations.reduce((sum, r) => sum + r.totalPrice, 0);
   
   return (
