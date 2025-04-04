@@ -5,6 +5,7 @@ export const API_BASE_URL = 'http://localhost:8080';
 // Fonction utilitaire pour les appels API
 export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
   const url = `${API_BASE_URL}${endpoint}`;
+  console.log('API Request to:', url);
   
   // Si des headers sont fournis, on les utilise, sinon on initialise avec application/json
   if (!options.headers) {
@@ -35,7 +36,14 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
   }
   
   try {
+    console.log('API Request options:', {
+      method: options.method || 'GET',
+      headers: options.headers,
+      bodyLength: options.body ? (options.body as string).length : 0
+    });
+    
     const response = await fetch(url, options);
+    console.log('API Response status:', response.status);
     
     // Si la réponse n'est pas ok, on lance une erreur
     if (!response.ok) {
@@ -52,7 +60,19 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
     
     // Vérifie si la réponse contient du contenu avant de parser
     const text = await response.text();
-    return text ? JSON.parse(text) : null;
+    if (!text) {
+      console.log('Empty response received');
+      return null;
+    }
+    
+    try {
+      const jsonData = JSON.parse(text);
+      console.log('API Response data:', jsonData);
+      return jsonData;
+    } catch (error) {
+      console.error('Error parsing JSON response:', error, 'Raw response:', text);
+      throw new Error('Erreur lors du traitement de la réponse du serveur');
+    }
   } catch (error) {
     console.error('API request failed:', error);
     throw error;

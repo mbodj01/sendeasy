@@ -26,17 +26,24 @@ export const authService = {
   // Connexion utilisateur
   login: async (data: LoginRequest): Promise<AuthResponse> => {
     try {
+      console.log('Login request with data:', { email: data.email });
       const response = await fetchApi('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify(data)
       });
       
       // Vérification que la réponse contient un objet user valide
-      if (!response || !response.user) {
-        console.error('Invalid login response:', response);
-        throw new Error('Réponse de connexion invalide');
+      if (!response) {
+        console.error('Empty login response received');
+        throw new Error('Réponse de connexion vide');
       }
       
+      if (!response.user) {
+        console.error('Invalid login response (missing user):', response);
+        throw new Error('Réponse de connexion invalide (utilisateur manquant)');
+      }
+      
+      console.log('Login successful for user:', response.user.name);
       return response;
     } catch (error) {
       console.error('Login request failed:', error);

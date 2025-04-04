@@ -64,7 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<LocalNotification[]>([]);
-  const [useApi, setUseApi] = useState(false); // Set to false to use mock data by default
+  const [useApi, setUseApi] = useState(true); // Changed from false to true to use the real API
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -132,8 +132,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     try {
       if (useApi) {
+        console.log('Using real API for login');
         const response = await authService.login({ email, password });
-        console.log('Login response:', response); // Log response for debugging
+        console.log('Login API response:', response);
         
         if (!response || !response.user) {
           throw new Error('Réponse de connexion invalide');
