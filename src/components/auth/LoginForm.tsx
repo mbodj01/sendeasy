@@ -41,9 +41,13 @@ const LoginForm = () => {
       navigate('/search');
     } catch (error) {
       console.error('Login error:', error);
+      let errorMessage = "Une erreur est survenue lors de la connexion";
+      if (error instanceof Error) {
+        errorMessage = error.message || errorMessage;
+      }
       toast({
         title: "Erreur de connexion",
-        description: error instanceof Error ? error.message : "Une erreur est survenue lors de la connexion",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {

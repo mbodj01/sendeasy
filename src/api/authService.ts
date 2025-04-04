@@ -25,30 +25,50 @@ export interface AuthResponse {
 export const authService = {
   // Connexion utilisateur
   login: async (data: LoginRequest): Promise<AuthResponse> => {
-    return fetchApi('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
+    try {
+      return await fetchApi('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+    } catch (error) {
+      console.error('Login request failed:', error);
+      throw error;
+    }
   },
   
   // Inscription utilisateur
   register: async (data: RegisterRequest): Promise<AuthResponse> => {
-    return fetchApi('/api/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
+    try {
+      return await fetchApi('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+    } catch (error) {
+      console.error('Register request failed:', error);
+      throw error;
+    }
   },
   
   // Récupérer le profil utilisateur
   getUserProfile: async (userId: string): Promise<User> => {
-    return fetchApi(`/api/users/${userId}`);
+    try {
+      return await fetchApi(`/api/users/${userId}`);
+    } catch (error) {
+      console.error('Get user profile failed:', error);
+      throw error;
+    }
   },
   
   // Mettre à jour le profil utilisateur
   updateUserProfile: async (userId: string, data: Partial<User>): Promise<User> => {
-    return fetchApi(`/api/users/${userId}`, {
-      method: 'PUT',
-      body: JSON.stringify(data)
-    });
+    try {
+      return await fetchApi(`/api/users/${userId}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      });
+    } catch (error) {
+      console.error('Update user profile failed:', error);
+      throw error;
+    }
   }
 };

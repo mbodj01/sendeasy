@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
@@ -114,8 +113,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error) {
       console.error('Error loading notifications:', error);
       const storedNotifications = localStorage.getItem('notifications');
-      if (storedNotifications) {
-        setNotifications(JSON.parse(storedNotifications));
+      if (storedNotifications && storedNotifications !== "undefined") {
+        try {
+          setNotifications(JSON.parse(storedNotifications));
+        } catch (error) {
+          console.error('Error parsing stored notifications:', error);
+          setNotifications(MOCK_NOTIFICATIONS);
+        }
       } else {
         setNotifications(MOCK_NOTIFICATIONS);
       }
@@ -128,6 +132,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       if (useApi) {
         const response = await authService.login({ email, password });
+        if (!response || !response.user) {
+          throw new Error('Réponse de connexion invalide');
+        }
         setUser(response.user);
         localStorage.setItem('user', JSON.stringify(response.user));
         

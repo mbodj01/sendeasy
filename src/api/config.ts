@@ -14,19 +14,24 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
   }
   
   // Récupération du token d'authentification depuis le localStorage
-  const user = localStorage.getItem('user');
-  if (user) {
-    const parsedUser = JSON.parse(user);
-    // Note: Cette partie est commentée car Spring Security n'est pas encore implémenté
-    // Décommentez cette partie une fois Spring Security en place
-    /* 
-    if (parsedUser.token) {
-      options.headers = {
-        ...options.headers,
-        'Authorization': `Bearer ${parsedUser.token}`,
-      };
+  const userString = localStorage.getItem('user');
+  if (userString && userString !== "undefined") {
+    try {
+      const parsedUser = JSON.parse(userString);
+      // Note: Cette partie est commentée car Spring Security n'est pas encore implémenté
+      // Décommentez cette partie une fois Spring Security en place
+      /* 
+      if (parsedUser.token) {
+        options.headers = {
+          ...options.headers,
+          'Authorization': `Bearer ${parsedUser.token}`,
+        };
+      }
+      */
+    } catch (error) {
+      console.error('Error parsing user from localStorage:', error);
+      // Continue without the authentication header
     }
-    */
   }
   
   try {
