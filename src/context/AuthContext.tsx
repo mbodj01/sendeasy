@@ -68,20 +68,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      const parsedUser = JSON.parse(storedUser);
-      setUser(parsedUser);
-      
-      if (useApi) {
-        loadUserNotifications(parsedUser.id);
-      } else {
-        const storedNotifications = localStorage.getItem('notifications');
-        if (storedNotifications) {
-          setNotifications(JSON.parse(storedNotifications));
+    if (storedUser && storedUser !== "undefined") {
+      try {
+        const parsedUser = JSON.parse(storedUser);
+        setUser(parsedUser);
+        
+        if (useApi) {
+          loadUserNotifications(parsedUser.id);
         } else {
-          setNotifications(MOCK_NOTIFICATIONS);
-          localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
+          const storedNotifications = localStorage.getItem('notifications');
+          if (storedNotifications && storedNotifications !== "undefined") {
+            try {
+              setNotifications(JSON.parse(storedNotifications));
+            } catch (error) {
+              console.error('Error parsing notifications from localStorage:', error);
+              setNotifications(MOCK_NOTIFICATIONS);
+              localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
+            }
+          } else {
+            setNotifications(MOCK_NOTIFICATIONS);
+            localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
+          }
         }
+      } catch (error) {
+        console.error('Error parsing user from localStorage:', error);
+        localStorage.removeItem('user'); // Remove invalid JSON
       }
     }
     setLoading(false);
