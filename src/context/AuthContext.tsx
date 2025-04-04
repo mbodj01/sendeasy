@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
@@ -64,7 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<LocalNotification[]>([]);
-  const [useApi, setUseApi] = useState(true); // Changed from false to true to use the real API
+  const [useApi, setUseApi] = useState(true); // Using real API by default
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -134,10 +133,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (useApi) {
         console.log('Using real API for login');
         const response = await authService.login({ email, password });
-        console.log('Login API response:', response);
+        console.log('Login API response processed:', response);
         
-        if (!response || !response.user) {
-          throw new Error('Réponse de connexion invalide');
+        if (!response) {
+          throw new Error('Réponse de connexion vide');
+        }
+        
+        if (!response.user) {
+          throw new Error('Réponse de connexion invalide (utilisateur manquant)');
         }
         
         setUser(response.user);
@@ -145,7 +148,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         
         await loadUserNotifications(response.user.id);
       } else {
-        // Using mock data for testing
         const matchedUser = MOCK_USERS.find(
           u => u.email === email && u.password === password
         );
@@ -196,10 +198,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           throw new Error('Cet email est déjà utilisé');
         }
         
-        // Ensure phone is a string (required for mock users)
-        const phoneValue = userData.phone || '';
-        
-        MOCK_USERS.push({...newUser, phone: phoneValue, password: userData.password});
+        MOCK_USERS.push({...newUser, password: userData.password});
         
         const { password: _, ...userWithoutPassword } = newUser;
         

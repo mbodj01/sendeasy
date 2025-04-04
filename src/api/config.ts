@@ -67,7 +67,7 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
     
     try {
       const jsonData = JSON.parse(text);
-      console.log('API Response data:', jsonData);
+      console.log('API Response data structure:', Object.keys(jsonData));
       return jsonData;
     } catch (error) {
       console.error('Error parsing JSON response:', error, 'Raw response:', text);

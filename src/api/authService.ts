@@ -16,6 +16,13 @@ export interface RegisterRequest {
   role: 'GP' | 'EXPEDITEUR';
 }
 
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T | null;
+  errors: any | null;
+}
+
 export interface AuthResponse {
   user: User;
   token?: string; // Pour quand Spring Security sera implémenté
@@ -30,21 +37,34 @@ export const authService = {
       const response = await fetchApi('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify(data)
-      });
+      }) as ApiResponse<User>;
       
-      // Vérification que la réponse contient un objet user valide
+      // Vérification que la réponse est un succès et contient des données
       if (!response) {
         console.error('Empty login response received');
         throw new Error('Réponse de connexion vide');
       }
       
-      if (!response.user) {
-        console.error('Invalid login response (missing user):', response);
-        throw new Error('Réponse de connexion invalide (utilisateur manquant)');
+      console.log('Full API response structure:', response);
+      
+      if (!response.success) {
+        console.error('Login failed with message:', response.message);
+        throw new Error(response.message || 'Échec de la connexion');
       }
       
-      console.log('Login successful for user:', response.user.name);
-      return response;
+      if (!response.data) {
+        console.error('Login response missing user data:', response);
+        throw new Error('Données utilisateur manquantes dans la réponse');
+      }
+      
+      // Construire l'objet de réponse d'authentification
+      const authResponse: AuthResponse = {
+        user: response.data,
+        // Ajouter le token si présent dans la réponse
+      };
+      
+      console.log('Login successful for user:', authResponse.user.name);
+      return authResponse;
     } catch (error) {
       console.error('Login request failed:', error);
       throw error;
@@ -57,15 +77,17 @@ export const authService = {
       const response = await fetchApi('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify(data)
-      });
+      }) as ApiResponse<User>;
       
-      // Vérification que la réponse contient un objet user valide
-      if (!response || !response.user) {
+      // Vérification que la réponse est un succès et contient des données
+      if (!response || !response.success || !response.data) {
         console.error('Invalid register response:', response);
-        throw new Error('Réponse d\'inscription invalide');
+        throw new Error(response.message || 'Réponse d\'inscription invalide');
       }
       
-      return response;
+      return {
+        user: response.data
+      };
     } catch (error) {
       console.error('Register request failed:', error);
       throw error;
@@ -75,11 +97,11 @@ export const authService = {
   // Récupérer le profil utilisateur
   getUserProfile: async (userId: string): Promise<User> => {
     try {
-      const response = await fetchApi(`/api/users/${userId}`);
-      if (!response) {
-        throw new Error('Profil utilisateur non trouvé');
+      const response = await fetchApi(`/api/users/${userId}`) as ApiResponse<User>;
+      if (!response || !response.success || !response.data) {
+        throw new Error(response.message || 'Profil utilisateur non trouvé');
       }
-      return response;
+      return response.data;
     } catch (error) {
       console.error('Get user profile failed:', error);
       throw error;
@@ -92,11 +114,12 @@ export const authService = {
       const response = await fetchApi(`/api/users/${userId}`, {
         method: 'PUT',
         body: JSON.stringify(data)
-      });
-      if (!response) {
-        throw new Error('Mise à jour du profil échouée');
+      }) as ApiResponse<User>;
+      
+      if (!response || !response.success || !response.data) {
+        throw new Error(response.message || 'Mise à jour du profil échouée');
       }
-      return response;
+      return response.data;
     } catch (error) {
       console.error('Update user profile failed:', error);
       throw error;
