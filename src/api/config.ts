@@ -50,7 +50,9 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
       return null;
     }
     
-    return await response.json();
+    // Vérifie si la réponse contient du contenu avant de parser
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
   } catch (error) {
     console.error('API request failed:', error);
     throw error;

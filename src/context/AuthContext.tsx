@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
@@ -63,7 +64,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<LocalNotification[]>([]);
-  const [useApi, setUseApi] = useState(true);
+  const [useApi, setUseApi] = useState(false); // Set to false to use mock data by default
 
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
@@ -132,14 +133,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       if (useApi) {
         const response = await authService.login({ email, password });
+        console.log('Login response:', response); // Log response for debugging
+        
         if (!response || !response.user) {
           throw new Error('Réponse de connexion invalide');
         }
+        
         setUser(response.user);
         localStorage.setItem('user', JSON.stringify(response.user));
         
         await loadUserNotifications(response.user.id);
       } else {
+        // Using mock data for testing
         const matchedUser = MOCK_USERS.find(
           u => u.email === email && u.password === password
         );
