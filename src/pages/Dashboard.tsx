@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -256,6 +255,7 @@ const DashboardPage = () => {
         totalKg: Number(formData.availableKg),
         availableKg: Number(formData.availableKg),
         gpId: user.id,
+        gpName: user.name,
         description: formData.description
       };
       
