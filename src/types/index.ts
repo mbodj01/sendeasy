@@ -45,7 +45,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  phone: string;  // Making sure this is required
   role: 'EXPEDITEUR' | 'GP';
   createdAt?: Date;
 }

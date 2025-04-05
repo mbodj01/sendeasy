@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
@@ -23,6 +24,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Make sure phone is not optional in mock users
 const MOCK_USERS = [
   {
     id: '1',
@@ -177,28 +179,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     try {
       if (useApi) {
-        const response = await authService.register({
-          email: userData.email,
-          password: userData.password,
-          name: userData.name,
-          phone: userData.phone || '',
-          role: userData.role
-        });
+        // Ensure phone is not undefined before calling the API
+        const userDataToSend = {
+          ...userData,
+          // Ensure phone is a string, defaulting to empty string if not provided
+          phone: userData.phone || ''
+        };
+        
+        const response = await authService.register(userDataToSend);
         setUser(response.user);
         localStorage.setItem('user', JSON.stringify(response.user));
         
         setNotifications([]);
       } else {
+        // Ensure phone is provided for mock user
         const newUser = {
           ...userData,
-          id: Math.random().toString(36).substr(2, 9)
+          id: Math.random().toString(36).substr(2, 9),
+          phone: userData.phone || '' // Ensure phone is a string
         };
         
         if (MOCK_USERS.some(u => u.email === userData.email)) {
           throw new Error('Cet email est déjà utilisé');
         }
         
-        MOCK_USERS.push({...newUser, password: userData.password});
+        MOCK_USERS.push(newUser as typeof MOCK_USERS[0]);
         
         const { password: _, ...userWithoutPassword } = newUser;
         
