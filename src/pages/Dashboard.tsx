@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import { mockReservations, mockGPs } from '@/data/mockData';
@@ -42,10 +42,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { eventService } from '@/api/eventService';
 
 const DashboardPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [activeTrips, setActiveTrips] = useState<GP[]>([]);
@@ -77,31 +79,43 @@ const DashboardPage = () => {
       setLoading(true);
       
       try {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Essayer de récupérer les voyages depuis l'API
+        try {
+          const events = await eventService.getEvents();
+          console.log('Fetched events from API:', events);
+          
+          // Filtrer pour n'obtenir que les voyages de ce GP
+          const userEvents = events.filter(event => event.user.id === user.id);
+          setActiveTrips(userEvents);
+        } catch (error) {
+          console.error('Failed to fetch events from API, using mock data:', error);
+          // Fallback to mock data
+          const gpTrips = mockGPs.filter(gp => gp.user.id === user.id);
+          setActiveTrips(gpTrips);
+        }
         
-        // In a real app, these would be API calls
-        // Filter reservations for this GP
+        // Pour les réservations, continuons à utiliser les données mock pour l'instant
         const gpReservations = mockReservations.map(res => ({
           ...res,
           // Simulate that the current user is the GP
           gpId: user.id
         }));
         
-        // Filter trips created by this GP
-        const gpTrips = mockGPs.filter(gp => gp.user.id === user.id);
-        
         setReservations(gpReservations);
-        setActiveTrips(gpTrips);
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
+        toast({
+          title: "Erreur",
+          description: "Impossible de charger les données. Veuillez réessayer plus tard.",
+          variant: "destructive"
+        });
       } finally {
         setLoading(false);
       }
     };
     
     fetchData();
-  }, [user]);
+  }, [user, toast]);
   
   // Handler for accepting reservations
   const handleAcceptReservation = async (id: string) => {
@@ -233,35 +247,61 @@ const DashboardPage = () => {
     setIsSubmitting(true);
     
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Create a new trip object
-      const newTrip: GP = {
-        id: Date.now().toString(),
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          role: user.role
-        },
+      // Appel API réel pour créer un événement
+      const eventRequestData = {
         destination: formData.destination,
-        departureDate: formData.departureDate,
-        arrivalDate: formData.arrivalDate,
+        departureDate: formData.departureDate.toISOString(),
+        arrivalDate: formData.arrivalDate.toISOString(),
         pricePerKg: Number(formData.pricePerKg),
-        availableKg: Number(formData.availableKg),
         totalKg: Number(formData.availableKg),
+        availableKg: Number(formData.availableKg),
+        gpId: user.id,
         description: formData.description
       };
       
-      // Update local state
-      setActiveTrips(prev => [...prev, newTrip]);
+      console.log('Sending event request data:', eventRequestData);
       
-      toast({
-        title: "Voyage créé",
-        description: `Votre voyage vers ${formData.destination} a été ajouté avec succès`
-      });
+      try {
+        // Créer l'événement via l'API
+        const createdEvent = await eventService.createEvent(eventRequestData);
+        console.log('Created event:', createdEvent);
+        
+        // Mettre à jour l'état local avec le nouvel événement
+        setActiveTrips(prev => [...prev, createdEvent]);
+        
+        toast({
+          title: "Voyage créé",
+          description: `Votre voyage vers ${formData.destination} a été ajouté avec succès`
+        });
+      } catch (error) {
+        console.error('Error creating event via API:', error);
+        
+        // Fallback à la création locale en cas d'échec de l'API
+        const newTrip: GP = {
+          id: Date.now().toString(),
+          user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            role: user.role
+          },
+          destination: formData.destination,
+          departureDate: formData.departureDate,
+          arrivalDate: formData.arrivalDate,
+          pricePerKg: Number(formData.pricePerKg),
+          availableKg: Number(formData.availableKg),
+          totalKg: Number(formData.availableKg),
+          description: formData.description
+        };
+        
+        setActiveTrips(prev => [...prev, newTrip]);
+        
+        toast({
+          title: "Voyage créé localement",
+          description: `Le voyage a été créé localement uniquement en raison d'une erreur de connexion à l'API.`
+        });
+      }
       
       // Reset form and close dialog
       setFormData({
@@ -274,9 +314,10 @@ const DashboardPage = () => {
       });
       setIsDialogOpen(false);
     } catch (error) {
+      console.error('Error in create trip flow:', error);
       toast({
         title: "Erreur",
-        description: "Impossible de créer le voyage",
+        description: "Impossible de créer le voyage. Veuillez réessayer plus tard.",
         variant: "destructive"
       });
     } finally {
@@ -308,7 +349,7 @@ const DashboardPage = () => {
                 Ajouter un voyage
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[525px] w-[95%] mx-auto">
+            <DialogContent className="sm:max-w-[525px] w-[95%] max-h-[90vh] overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>Ajouter un nouveau voyage</DialogTitle>
                 <DialogDescription>
@@ -329,7 +370,7 @@ const DashboardPage = () => {
                   />
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Date de départ</Label>
                     <Popover>
@@ -391,7 +432,7 @@ const DashboardPage = () => {
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="pricePerKg">Prix par kg (€)</Label>
                     <Input
