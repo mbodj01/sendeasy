@@ -255,7 +255,6 @@ const DashboardPage = () => {
         totalKg: Number(formData.availableKg),
         availableKg: Number(formData.availableKg),
         gpId: user.id,
-        gpName: user.name,
         description: formData.description
       };
       

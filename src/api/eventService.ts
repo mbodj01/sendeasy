@@ -11,7 +11,6 @@ export interface EventRequest {
   totalKg: number;
   availableKg: number;
   gpId: string;
-  gpName: string; // Ajout du nom du GP
   description?: string;
 }
 
