@@ -5,7 +5,7 @@ export interface GP {
     id: string;
     name: string;
     email: string;
-    phone?: string;
+    phone: string;
     role: 'EXPEDITEUR' | 'GP';
   };
   destination: string;
@@ -23,13 +23,13 @@ export interface Reservation {
   gpUser: {
     name: string;
     email: string;
-    phone?: string;
+    phone: string;
   };
   expediteurId: string;
   user: {
     name: string;
     email: string;
-    phone?: string;
+    phone: string;
   };
   kgReserved: number;
   description: string;
@@ -45,7 +45,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  phone?: string;
+  phone: string;
   role: 'EXPEDITEUR' | 'GP';
   createdAt?: Date;
 }

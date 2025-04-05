@@ -170,7 +170,7 @@ const ReservationPage = () => {
                       <div>
                         <p className="text-sm font-medium">GP</p>
                         <p className="text-sm text-muted-foreground">
-                          {gp.user.name}
+                         {gp.user.name}
                         </p>
                       </div>
                     </div>
