@@ -281,7 +281,7 @@ const DashboardPage = () => {
         totalKg: Number(formData.availableKg),
         availableKg: Number(formData.availableKg),
         gpId: user.id,
-        gpName: user.name, // Add the gpName field to match database requirement
+        //gpName: user.name, // Add the gpName field to match database requirement
         description: formData.description
       };
       

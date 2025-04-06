@@ -11,7 +11,6 @@ export interface EventRequest {
   totalKg: number;
   availableKg: number;
   gpId: string;
-  gpName: string; // Added to match the database constraint
   description?: string;
 }
 
