@@ -11,6 +11,7 @@ export interface EventRequest {
   totalKg: number;
   availableKg: number;
   gpId: string;
+  gpName: string; // Added to match the database constraint
   description?: string;
 }
 
@@ -48,6 +49,7 @@ export const eventService = {
     const endpoint = destination ? `/api/events?destination=${encodeURIComponent(destination)}` : '/api/events';
     try {
       const response = await fetchApi(endpoint);
+      console.log('API response for getEvents:', response);
       
       // Si la réponse est au format { success, message, data, errors }
       if (response && typeof response.success !== 'undefined') {
@@ -58,7 +60,7 @@ export const eventService = {
         }
       }
       
-      return response;
+      return Array.isArray(response) ? response : [];
     } catch (error) {
       console.error('Error fetching events:', error);
       throw error;

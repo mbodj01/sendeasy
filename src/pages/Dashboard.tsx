@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
-import { mockReservations, mockGPs } from '@/data/mockData';
 import { Reservation, GP } from '@/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Users, Clock, Package, ArrowUp, Trash2 } from 'lucide-react';
@@ -42,6 +41,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { eventService } from '@/api/eventService';
+import { mockReservations } from '@/data/mockData';
 
 const DashboardPage = () => {
   const { user } = useAuth();
@@ -78,28 +78,31 @@ const DashboardPage = () => {
       setLoading(true);
       
       try {
-        // Essayer de récupérer les voyages depuis l'API
+        // Fetch events from API
         try {
           const events = await eventService.getEvents();
           console.log('Fetched events from API:', events);
           
-          // Filtrer pour n'obtenir que les voyages de ce GP
-          const userEvents = events.filter(event => event.user.id === user.id);
-          setActiveTrips(userEvents);
+          // Make sure we have valid events before filtering
+          if (Array.isArray(events)) {
+            // Only filter events if they have a valid user.id property
+            const userEvents = events.filter(event => 
+              event && event.user && event.user.id && event.user.id === user.id
+            );
+            setActiveTrips(userEvents);
+          } else {
+            console.warn('Events data is not an array:', events);
+            setActiveTrips([]);
+          }
         } catch (error) {
-          console.error('Failed to fetch events from API, using mock data:', error);
-          // Fallback to mock data
-          const gpTrips = mockGPs.filter(gp => gp.user.id === user.id);
-          setActiveTrips(gpTrips);
+          console.error('Failed to fetch events from API:', error);
+          // Don't fall back to mock data, just set empty array
+          setActiveTrips([]);
         }
         
-        // Pour les réservations, continuons à utiliser les données mock pour l'instant
-        const gpReservations = mockReservations.map(res => ({
-          ...res,
-          // Simulate that the current user is the GP
-          gpId: user.id
-        }));
-        
+        // For reservations, we'll temporarily use mock data
+        // but in a real app, you would fetch these from the API
+        const gpReservations = mockReservations.filter(res => res.gpUser.email === user.email);
         setReservations(gpReservations);
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
@@ -113,7 +116,9 @@ const DashboardPage = () => {
       }
     };
     
-    fetchData();
+    if (user) {
+      fetchData();
+    }
   }, [user, toast]);
   
   // Handler for accepting reservations
@@ -246,7 +251,12 @@ const DashboardPage = () => {
     setIsSubmitting(true);
     
     try {
-      // Appel API réel pour créer un événement
+      // Ensure user name is available for the gpName field
+      if (!user.name) {
+        throw new Error("Nom d'utilisateur manquant. Veuillez compléter votre profil.");
+      }
+      
+      // Create event with API
       const eventRequestData = {
         destination: formData.destination,
         departureDate: formData.departureDate.toISOString(),
@@ -255,52 +265,22 @@ const DashboardPage = () => {
         totalKg: Number(formData.availableKg),
         availableKg: Number(formData.availableKg),
         gpId: user.id,
+        gpName: user.name, // Add the gpName field to match database requirement
         description: formData.description
       };
       
       console.log('Sending event request data:', eventRequestData);
       
-      try {
-        // Créer l'événement via l'API
-        const createdEvent = await eventService.createEvent(eventRequestData);
-        console.log('Created event:', createdEvent);
-        
-        // Mettre à jour l'état local avec le nouvel événement
-        setActiveTrips(prev => [...prev, createdEvent]);
-        
-        toast({
-          title: "Voyage créé",
-          description: `Votre voyage vers ${formData.destination} a été ajouté avec succès`
-        });
-      } catch (error) {
-        console.error('Error creating event via API:', error);
-        
-        // Fallback à la création locale en cas d'échec de l'API
-        const newTrip: GP = {
-          id: Date.now().toString(),
-          user: {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            phone: user.phone,
-            role: user.role
-          },
-          destination: formData.destination,
-          departureDate: formData.departureDate,
-          arrivalDate: formData.arrivalDate,
-          pricePerKg: Number(formData.pricePerKg),
-          availableKg: Number(formData.availableKg),
-          totalKg: Number(formData.availableKg),
-          description: formData.description
-        };
-        
-        setActiveTrips(prev => [...prev, newTrip]);
-        
-        toast({
-          title: "Voyage créé localement",
-          description: `Le voyage a été créé localement uniquement en raison d'une erreur de connexion à l'API.`
-        });
-      }
+      const createdEvent = await eventService.createEvent(eventRequestData);
+      console.log('Created event:', createdEvent);
+      
+      // Update local state with the new event
+      setActiveTrips(prev => [...prev, createdEvent]);
+      
+      toast({
+        title: "Voyage créé",
+        description: `Votre voyage vers ${formData.destination} a été ajouté avec succès`
+      });
       
       // Reset form and close dialog
       setFormData({
@@ -313,10 +293,12 @@ const DashboardPage = () => {
       });
       setIsDialogOpen(false);
     } catch (error) {
-      console.error('Error in create trip flow:', error);
+      console.error('Error creating event:', error);
       toast({
         title: "Erreur",
-        description: "Impossible de créer le voyage. Veuillez réessayer plus tard.",
+        description: error instanceof Error 
+          ? error.message 
+          : "Impossible de créer le voyage. Veuillez réessayer plus tard.",
         variant: "destructive"
       });
     } finally {
