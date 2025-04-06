@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { format } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { 
   Calendar, 
@@ -30,6 +30,27 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
 }) => {
   const { user } = useAuth();
   const isGP = user?.role === 'GP';
+  
+  // Safe date formatting function
+  const formatDate = (dateString: string | Date): string => {
+    try {
+      // If it's already a Date object
+      if (dateString instanceof Date) {
+        return isValid(dateString) 
+          ? format(dateString, 'PPP', { locale: fr })
+          : 'Date invalide';
+      }
+      
+      // If it's a string, try to parse it
+      const date = parseISO(dateString.toString());
+      return isValid(date) 
+        ? format(date, 'PPP', { locale: fr })
+        : 'Date invalide';
+    } catch (error) {
+      console.error('Error formatting date:', error, dateString);
+      return 'Date invalide';
+    }
+  };
   
   // Determine status badge styles
   const getStatusBadge = () => {
@@ -111,9 +132,9 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
           <div className="flex items-center text-sm text-muted-foreground">
             <Calendar className="mr-2 h-4 w-4" />
             <div>
-              <span>Départ: {format(new Date(reservation.departureDate), 'PPP', { locale: fr })}</span>
+              <span>Départ: {formatDate(reservation.departureDate)}</span>
               <span className="mx-2">•</span>
-              <span>Arrivée: {format(new Date(reservation.arrivalDate), 'PPP', { locale: fr })}</span>
+              <span>Arrivée: {formatDate(reservation.arrivalDate)}</span>
             </div>
           </div>
           
@@ -132,15 +153,15 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
             <span>
               {isGP ? 'Expéditeur: ' : 'GP: '}
               {isGP 
-                ? reservation.user.name
-                : reservation.gpUser.name
+                ? reservation.user?.name || 'Utilisateur inconnu'
+                : reservation.gpUser?.name || 'GP inconnu'
               }
             </span>
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">
             <Clock className="mr-2 h-4 w-4" />
-            <span>Réservé le {format(new Date(reservation.createdAt), 'PPP', { locale: fr })}</span>
+            <span>Réservé le {formatDate(reservation.createdAt)}</span>
           </div>
         </div>
         
