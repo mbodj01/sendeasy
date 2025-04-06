@@ -1,5 +1,6 @@
 
 export interface GP {
+  [x: string]: string;
   id: string;
   user: {
     id: string;
