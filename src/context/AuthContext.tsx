@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
 import { User, Notification as AppNotification } from '@/types';
+import { useNavigate } from 'react-router-dom';
 
 interface LocalNotification {
   id: string;
@@ -66,7 +67,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
   const [notifications, setNotifications] = useState<LocalNotification[]>([]);
   const [useApi, setUseApi] = useState(true); // Using real API by default
-
+  
+  // We don't use useNavigate directly here because it would cause problems
+  // with the component tree rendering order
+  
   useEffect(() => {
     const storedUser = localStorage.getItem('user');
     if (storedUser && storedUser !== "undefined") {
@@ -226,6 +230,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setNotifications([]);
     localStorage.removeItem('user');
     localStorage.removeItem('notifications');
+    
+    // We don't use navigate here, as it would cause issues with component tree rendering
+    // The redirection will be handled in the components that use this context
   };
 
   const markNotificationAsRead = async (id: string) => {

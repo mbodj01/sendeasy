@@ -1,4 +1,3 @@
-
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -37,7 +36,7 @@ const Navbar = () => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/');
+    navigate('/'); // Redirect to home page after logout
   };
 
   return (
@@ -50,7 +49,6 @@ const Navbar = () => {
       )}
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
-        {/* Logo */}
         <Link 
           to="/" 
           className="text-xl md:text-2xl font-bold text-primary flex items-center"
@@ -61,7 +59,6 @@ const Navbar = () => {
           <span className="hidden sm:inline">SamaGP</span>
         </Link>
 
-        {/* Desktop Navigation */}
         <div className="hidden md:flex items-center space-x-8">
           {user ? (
             <>
@@ -77,7 +74,6 @@ const Navbar = () => {
                 </Link>
               )}
               
-              {/* Notifications */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="relative">
@@ -109,7 +105,6 @@ const Navbar = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
               
-              {/* User Menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon">
@@ -144,7 +139,6 @@ const Navbar = () => {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
         <Button 
           variant="ghost" 
           size="icon" 
@@ -159,7 +153,6 @@ const Navbar = () => {
         </Button>
       </div>
 
-      {/* Mobile Menu */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 top-16 z-50 bg-white py-4 px-6 animate-slide-right md:hidden">
           <div className="flex flex-col space-y-6 pt-4">
@@ -201,7 +194,6 @@ const Navbar = () => {
                   <span>Déconnexion</span>
                 </Button>
                 
-                {/* Notifications for mobile */}
                 <div className="pt-4 border-t border-gray-100">
                   <h3 className="font-medium mb-2">Notifications</h3>
                   <div className="max-h-48 overflow-y-auto">
