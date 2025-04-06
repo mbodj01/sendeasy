@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -41,7 +42,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { eventService } from '@/api/eventService';
-import { mockReservations } from '@/data/mockData';
+import { reservationService } from '@/api/reservationService';
 
 const DashboardPage = () => {
   const { user } = useAuth();
@@ -78,32 +79,47 @@ const DashboardPage = () => {
       setLoading(true);
       
       try {
-        // Fetch events from API
+        // Fetch events (voyages) from API
         try {
           const events = await eventService.getEvents();
           console.log('Fetched events from API:', events);
           
-          // Make sure we have valid events before filtering
           if (Array.isArray(events)) {
-            // Only filter events if they have a valid user.id property
-            const userEvents = events.filter(event => 
-              event && event.user && event.user.id && event.user.id === user.id
+            // Filtrer les événements par user.id et par date (seulement les événements futurs)
+            const now = new Date();
+            const userActiveEvents = events.filter(event => 
+              event && 
+              event.user && 
+              event.user.id === user.id && 
+              new Date(event.arrivalDate) >= now
             );
-            setActiveTrips(userEvents);
+            setActiveTrips(userActiveEvents);
           } else {
             console.warn('Events data is not an array:', events);
             setActiveTrips([]);
           }
         } catch (error) {
           console.error('Failed to fetch events from API:', error);
-          // Don't fall back to mock data, just set empty array
           setActiveTrips([]);
         }
         
-        // For reservations, we'll temporarily use mock data
-        // but in a real app, you would fetch these from the API
-        const gpReservations = mockReservations.filter(res => res.gpUser.email === user.email);
-        setReservations(gpReservations);
+        // Fetch reservations from API
+        try {
+          if (user.id) {
+            const gpReservations = await reservationService.getGPReservations(user.id);
+            console.log('Fetched reservations from API:', gpReservations);
+            
+            if (Array.isArray(gpReservations)) {
+              setReservations(gpReservations);
+            } else {
+              console.warn('Reservations data is not an array:', gpReservations);
+              setReservations([]);
+            }
+          }
+        } catch (error) {
+          console.error('Failed to fetch reservations from API:', error);
+          setReservations([]);
+        }
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
         toast({
@@ -124,8 +140,7 @@ const DashboardPage = () => {
   // Handler for accepting reservations
   const handleAcceptReservation = async (id: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
+      await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 
@@ -141,6 +156,7 @@ const DashboardPage = () => {
         description: "L'expéditeur a été notifié de votre décision"
       });
     } catch (error) {
+      console.error('Error accepting reservation:', error);
       toast({
         title: "Erreur",
         description: "Impossible d'accepter la réservation",
@@ -152,8 +168,7 @@ const DashboardPage = () => {
   // Handler for rejecting reservations
   const handleRejectReservation = async (id: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
+      await reservationService.updateReservationStatus(id, { status: 'REFUSE' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 
@@ -169,6 +184,7 @@ const DashboardPage = () => {
         description: "L'expéditeur a été notifié de votre décision"
       });
     } catch (error) {
+      console.error('Error rejecting reservation:', error);
       toast({
         title: "Erreur",
         description: "Impossible de refuser la réservation",
@@ -180,8 +196,7 @@ const DashboardPage = () => {
   // Handler for deleting reservations
   const handleDeleteReservation = async (id: string) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 800));
+      await reservationService.deleteReservation(id);
       
       // Update local state
       const updatedReservations = reservations.filter(reservation => reservation.id !== id);
@@ -193,6 +208,7 @@ const DashboardPage = () => {
         description: "La réservation a été supprimée avec succès"
       });
     } catch (error) {
+      console.error('Error deleting reservation:', error);
       toast({
         title: "Erreur",
         description: "Impossible de supprimer la réservation",
@@ -306,9 +322,11 @@ const DashboardPage = () => {
     }
   };
   
-  // Get stats
+  // Filtrer les réservations selon leur statut
   const pendingReservations = reservations.filter(r => r.status === 'EN_ATTENTE');
   const acceptedReservations = reservations.filter(r => r.status === 'ACCEPTE');
+  
+  // Calculer les statistiques
   const totalKg = acceptedReservations.reduce((sum, r) => sum + r.kgReserved, 0);
   const totalEarnings = acceptedReservations.reduce((sum, r) => sum + r.totalPrice, 0);
   
@@ -524,7 +542,7 @@ const DashboardPage = () => {
               ) : (
                 <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
                   <p className="text-muted-foreground">
-                    Vous n'avez pas encore créé de voyage
+                    Vous n'avez pas encore créé de voyage ou tous vos voyages sont terminés
                   </p>
                   <Button 
                     onClick={() => setIsDialogOpen(true)} 
