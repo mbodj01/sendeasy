@@ -48,7 +48,7 @@ const GPCard: React.FC<GPCardProps> = ({ gp }) => {
           <div className="flex items-center text-sm text-muted-foreground">
             <User className="mr-2 h-4 w-4" />
             <span>
-              
+              GP: {gp.gpName || (gp.user && gp.user.name) || 'GP inconnu'}
             </span>
           </div>
 
