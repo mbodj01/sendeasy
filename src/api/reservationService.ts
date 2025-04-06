@@ -19,39 +19,129 @@ export interface ReservationStatusUpdate {
 export const reservationService = {
   // Créer une réservation
   createReservation: async (data: ReservationRequest): Promise<Reservation> => {
-    return fetchApi('/api/reservations', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
+    try {
+      const response = await fetchApi('/api/reservations', {
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return response.data;
+        } else {
+          throw new Error(response.message || 'Erreur lors de la création de la réservation');
+        }
+      }
+      
+      return response;
+    } catch (error) {
+      console.error('Error creating reservation:', error);
+      throw error;
+    }
   },
   
   // Récupérer les réservations d'un expéditeur
   getUserReservations: async (expediteurId: string): Promise<Reservation[]> => {
-    return fetchApi(`/api/reservations?expediteurId=${expediteurId}`);
+    try {
+      const response = await fetchApi(`/api/reservations?expediteurId=${expediteurId}`);
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return Array.isArray(response.data) ? response.data : [];
+        } else {
+          throw new Error(response.message || 'Erreur lors de la récupération des réservations');
+        }
+      }
+      
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.error('Error fetching user reservations:', error);
+      throw error;
+    }
   },
   
   // Récupérer les réservations pour un GP
   getGPReservations: async (gpId: string): Promise<Reservation[]> => {
-    return fetchApi(`/api/reservations?gpId=${gpId}`);
+    try {
+      const response = await fetchApi(`/api/reservations?gpId=${gpId}`);
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return Array.isArray(response.data) ? response.data : [];
+        } else {
+          throw new Error(response.message || 'Erreur lors de la récupération des réservations');
+        }
+      }
+      
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.error('Error fetching GP reservations:', error);
+      throw error;
+    }
   },
   
   // Récupérer les réservations pour un événement
   getEventReservations: async (eventId: string): Promise<Reservation[]> => {
-    return fetchApi(`/api/reservations?eventId=${eventId}`);
+    try {
+      const response = await fetchApi(`/api/reservations?eventId=${eventId}`);
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return Array.isArray(response.data) ? response.data : [];
+        } else {
+          throw new Error(response.message || 'Erreur lors de la récupération des réservations');
+        }
+      }
+      
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.error('Error fetching event reservations:', error);
+      throw error;
+    }
   },
   
   // Accepter ou refuser une réservation
   updateReservationStatus: async (id: string, data: ReservationStatusUpdate): Promise<Reservation> => {
-    return fetchApi(`/api/reservations/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(data)
-    });
+    try {
+      const response = await fetchApi(`/api/reservations/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      });
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return response.data;
+        } else {
+          throw new Error(response.message || 'Erreur lors de la mise à jour du statut de la réservation');
+        }
+      }
+      
+      return response;
+    } catch (error) {
+      console.error('Error updating reservation status:', error);
+      throw error;
+    }
   },
   
   // Supprimer une réservation
   deleteReservation: async (id: string): Promise<void> => {
-    return fetchApi(`/api/reservations/${id}`, {
-      method: 'DELETE'
-    });
+    try {
+      const response = await fetchApi(`/api/reservations/${id}`, {
+        method: 'DELETE'
+      });
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined' && !response.success) {
+        throw new Error(response.message || 'Erreur lors de la suppression de la réservation');
+      }
+    } catch (error) {
+      console.error('Error deleting reservation:', error);
+      throw error;
+    }
   }
 };

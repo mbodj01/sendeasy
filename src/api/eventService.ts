@@ -54,7 +54,7 @@ export const eventService = {
       // Si la réponse est au format { success, message, data, errors }
       if (response && typeof response.success !== 'undefined') {
         if (response.success && response.data) {
-          return response.data;
+          return Array.isArray(response.data) ? response.data : [];
         } else {
           throw new Error(response.message || 'Erreur lors de la récupération des événements');
         }
@@ -63,6 +63,27 @@ export const eventService = {
       return Array.isArray(response) ? response : [];
     } catch (error) {
       console.error('Error fetching events:', error);
+      throw error;
+    }
+  },
+  
+  // Récupérer les événements d'un GP spécifique
+  getGPEvents: async (gpId: string): Promise<GP[]> => {
+    try {
+      const response = await fetchApi(`/api/events?gpId=${gpId}`);
+      console.log('API response for getGPEvents:', response);
+      
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return Array.isArray(response.data) ? response.data : [];
+        } else {
+          throw new Error(response.message || 'Erreur lors de la récupération des événements du GP');
+        }
+      }
+      
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.error('Error fetching GP events:', error);
       throw error;
     }
   },

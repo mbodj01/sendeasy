@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -38,32 +37,49 @@ const ReservationsPage = () => {
       setLoading(true);
       
       try {
+        if (!user || !user.id) {
+          console.error('User ID is undefined, cannot fetch reservations');
+          setLoading(false);
+          return;
+        }
+
         let fetchedReservations: Reservation[] = [];
         
         if (user.role === 'GP') {
           // GPs see reservations made to them
-          fetchedReservations = await reservationService.getUserReservations(user.id);
+          fetchedReservations = await reservationService.getGPReservations(user.id);
         } else {
           // Expéditeurs see their own reservations
           fetchedReservations = await reservationService.getUserReservations(user.id);
         }
         
+        console.log('Fetched reservations:', fetchedReservations);
+        
         // Ensure all reservations have the proper status format
-        const formattedReservations = fetchedReservations.map(res => ({
-          ...res,
-          status: res.status as 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE'
-        }));
+        const formattedReservations = Array.isArray(fetchedReservations) 
+          ? fetchedReservations.map(res => ({
+              ...res,
+              status: res.status as 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE'
+            }))
+          : [];
         
         setReservations(formattedReservations);
       } catch (error) {
         console.error('Error fetching reservations:', error);
+        toast({
+          title: "Erreur",
+          description: "Impossible de charger vos réservations. Veuillez réessayer plus tard.",
+          variant: "destructive"
+        });
       } finally {
         setLoading(false);
       }
     };
     
-    fetchReservations();
-  }, [user]);
+    if (user) {
+      fetchReservations();
+    }
+  }, [user, toast]);
   
   // Handler for GPs to accept reservations
   const handleAcceptReservation = async (id: string) => {

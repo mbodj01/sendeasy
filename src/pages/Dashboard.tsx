@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -79,20 +78,26 @@ const DashboardPage = () => {
       setLoading(true);
       
       try {
-        // Fetch events (voyages) from API
+        if (!user || !user.id) {
+          console.error('User ID is undefined, cannot fetch data');
+          setLoading(false);
+          return;
+        }
+
+        // Fetch events (voyages) for the GP
         try {
-          const events = await eventService.getEvents();
+          const events = await eventService.getGPEvents(user.id);
           console.log('Fetched events from API:', events);
           
           if (Array.isArray(events)) {
-            // Filtrer les événements par user.id et par date (seulement les événements futurs)
+            // Filtrer les événements par date (seulement les événements futurs ou en cours)
             const now = new Date();
             const userActiveEvents = events.filter(event => 
               event && 
-              event.user && 
-              event.user.id === user.id && 
               new Date(event.arrivalDate) >= now
             );
+            
+            console.log('Filtered active events:', userActiveEvents);
             setActiveTrips(userActiveEvents);
           } else {
             console.warn('Events data is not an array:', events);
@@ -101,24 +106,32 @@ const DashboardPage = () => {
         } catch (error) {
           console.error('Failed to fetch events from API:', error);
           setActiveTrips([]);
+          toast({
+            title: "Erreur",
+            description: "Impossible de charger vos voyages",
+            variant: "destructive"
+          });
         }
         
         // Fetch reservations from API
         try {
-          if (user.id) {
-            const gpReservations = await reservationService.getGPReservations(user.id);
-            console.log('Fetched reservations from API:', gpReservations);
-            
-            if (Array.isArray(gpReservations)) {
-              setReservations(gpReservations);
-            } else {
-              console.warn('Reservations data is not an array:', gpReservations);
-              setReservations([]);
-            }
+          const gpReservations = await reservationService.getGPReservations(user.id);
+          console.log('Fetched reservations from API:', gpReservations);
+          
+          if (Array.isArray(gpReservations)) {
+            setReservations(gpReservations);
+          } else {
+            console.warn('Reservations data is not an array:', gpReservations);
+            setReservations([]);
           }
         } catch (error) {
           console.error('Failed to fetch reservations from API:', error);
           setReservations([]);
+          toast({
+            title: "Erreur",
+            description: "Impossible de charger vos réservations",
+            variant: "destructive"
+          });
         }
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
@@ -281,7 +294,7 @@ const DashboardPage = () => {
         totalKg: Number(formData.availableKg),
         availableKg: Number(formData.availableKg),
         gpId: user.id,
-        gpName: user.name, // Add the gpName field to match database requirement
+        gpName: user.name,
         description: formData.description
       };
       
@@ -609,8 +622,6 @@ const DashboardPage = () => {
                   <div key={reservation.id} className="relative">
                     <ReservationCard
                       reservation={reservation}
-                      onAccept={() => {}}
-                      onReject={() => {}}
                     />
                     <div className="absolute top-4 right-4">
                       <AlertDialog>
