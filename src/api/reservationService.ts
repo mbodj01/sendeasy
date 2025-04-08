@@ -12,7 +12,7 @@ export interface ReservationRequest {
 
 // Interface pour mettre à jour le statut d'une réservation
 export interface ReservationStatusUpdate {
-  statut: 'ACCEPTE' | 'REFUSE' | 'EN_ATTENTE';
+  status: 'ACCEPTE' | 'REFUSE' | 'EN_ATTENTE';  // Modifié de 'statut' à 'status' pour correspondre à l'API
 }
 
 // Service pour les réservations
@@ -173,6 +173,7 @@ export const reservationService = {
   // Accepter ou refuser une réservation
   updateReservationStatus: async (id: string, data: ReservationStatusUpdate): Promise<Reservation> => {
     try {
+      console.log('Sending reservation status update:', data);
       const response = await fetchApi(`/api/reservations/${id}`, {
         method: 'PUT',
         body: JSON.stringify(data)

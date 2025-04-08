@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -28,7 +27,6 @@ const ReservationsPage = () => {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const { toast } = useToast();
   
-  // Redirect if not logged in
   if (!user) {
     return <Navigate to="/login" replace />;
   }
@@ -47,16 +45,13 @@ const ReservationsPage = () => {
         let fetchedReservations: Reservation[] = [];
         
         if (user.role === 'GP') {
-          // GPs see reservations made to them
           fetchedReservations = await reservationService.getGPReservations(user.id);
         } else {
-          // Expéditeurs see their own reservations
           fetchedReservations = await reservationService.getUserReservations(user.id);
         }
         
         console.log('Fetched reservations:', fetchedReservations);
         
-        // Ensure all reservations have the proper status format
         const formattedReservations = Array.isArray(fetchedReservations) 
           ? fetchedReservations.map(res => ({
               ...res,
@@ -82,13 +77,10 @@ const ReservationsPage = () => {
     }
   }, [user, toast]);
   
-  // Handler for GPs to accept reservations
   const handleAcceptReservation = async (id: string) => {
     try {
-      // Call API to accept reservation
-      await reservationService.updateReservationStatus(id, { statut: 'ACCEPTE' });
+      await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
       
-      // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
           ? { ...reservation, status: 'ACCEPTE' as const } 
@@ -111,13 +103,10 @@ const ReservationsPage = () => {
     }
   };
   
-  // Handler for GPs to reject reservations
   const handleRejectReservation = async (id: string) => {
     try {
-      // Call API to reject reservation
-      await reservationService.updateReservationStatus(id, { statut: 'REFUSE' });
+      await reservationService.updateReservationStatus(id, { status: 'REFUSE' });
       
-      // Update local state
       const updatedReservations = reservations.map(reservation => 
         reservation.id === id 
           ? { ...reservation, status: 'REFUSE' as const } 
@@ -140,13 +129,10 @@ const ReservationsPage = () => {
     }
   };
   
-  // Handler to delete a reservation
   const handleDeleteReservation = async (id: string) => {
     try {
-      // Call API to delete reservation
       await reservationService.deleteReservation(id);
       
-      // Update local state by removing the deleted reservation
       const updatedReservations = reservations.filter(reservation => reservation.id !== id);
       setReservations(updatedReservations);
       
@@ -164,16 +150,14 @@ const ReservationsPage = () => {
     }
   };
   
-  // Helper function to determine if a reservation can be deleted
   const canDeleteReservation = (reservation: Reservation) => {
     if (user.role === 'GP') {
-      return true; // GPs can always delete reservations
+      return true;
     } else {
-      return reservation.status === 'EN_ATTENTE'; // Expéditeurs can only delete pending reservations
+      return reservation.status === 'EN_ATTENTE';
     }
   };
   
-  // Get reservations by status
   const getReservationsByStatus = (status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE') => {
     return reservations.filter(reservation => reservation.status === status);
   };

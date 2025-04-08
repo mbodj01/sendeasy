@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -60,7 +59,6 @@ const DashboardPage = () => {
   const [rejectedReservations, setRejectedReservations] = useState<Reservation[]>([]);
   const [activeTrips, setActiveTrips] = useState<GP[]>([]);
   
-  // Form state for creating a new trip
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     destination: '',
@@ -73,12 +71,10 @@ const DashboardPage = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeTab, setActiveTab] = useState("pending");
   
-  // Redirect if not logged in
   if (!user) {
     return <Navigate to="/login" replace />;
   }
   
-  // Redirect if not a GP
   if (user && user.role !== 'GP') {
     return <Navigate to="/search" replace />;
   }
@@ -94,13 +90,11 @@ const DashboardPage = () => {
           return;
         }
 
-        // Fetch events (voyages) for the GP
         try {
           const events = await eventService.getGPEvents(user.id);
           console.log('Fetched events from API:', events);
           
           if (Array.isArray(events)) {
-            // Filtrer les événements par date (seulement les événements futurs ou en cours)
             const now = new Date();
             const userActiveEvents = events.filter(event => 
               event && 
@@ -123,7 +117,6 @@ const DashboardPage = () => {
           });
         }
         
-        // Fetch pending reservations
         try {
           const pendingReservations = await reservationService.getGPPendingReservations(user.id);
           console.log('Fetched pending reservations:', pendingReservations);
@@ -138,7 +131,6 @@ const DashboardPage = () => {
           });
         }
         
-        // Fetch accepted reservations
         try {
           const acceptedReservations = await reservationService.getGPAcceptedReservations(user.id);
           console.log('Fetched accepted reservations:', acceptedReservations);
@@ -153,7 +145,6 @@ const DashboardPage = () => {
           });
         }
         
-        // Fetch rejected reservations
         try {
           const rejectedReservations = await reservationService.getGPRejectedReservations(user.id);
           console.log('Fetched rejected reservations:', rejectedReservations);
@@ -184,12 +175,10 @@ const DashboardPage = () => {
     }
   }, [user, toast]);
   
-  // Handler for accepting reservations
   const handleAcceptReservation = async (id: string) => {
     try {
-      await reservationService.updateReservationStatus(id, { statut: 'ACCEPTE' });
+      await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
       
-      // Remove from pending and add to accepted
       const reservation = pendingReservations.find(r => r.id === id);
       if (reservation) {
         setPendingReservations(prev => prev.filter(r => r.id !== id));
@@ -210,12 +199,10 @@ const DashboardPage = () => {
     }
   };
   
-  // Handler for rejecting reservations
   const handleRejectReservation = async (id: string) => {
     try {
-      await reservationService.updateReservationStatus(id, { statut: 'REFUSE' });
+      await reservationService.updateReservationStatus(id, { status: 'REFUSE' });
       
-      // Remove from pending and add to rejected
       const reservation = pendingReservations.find(r => r.id === id);
       if (reservation) {
         setPendingReservations(prev => prev.filter(r => r.id !== id));
@@ -236,12 +223,10 @@ const DashboardPage = () => {
     }
   };
   
-  // Handler for changing status back to pending
   const handleSetPending = async (id: string, currentStatus: 'ACCEPTE' | 'REFUSE') => {
     try {
-      await reservationService.updateReservationStatus(id, { statut: 'EN_ATTENTE' });
+      await reservationService.updateReservationStatus(id, { status: 'EN_ATTENTE' });
       
-      // Move reservation from current list to pending list
       if (currentStatus === 'ACCEPTE') {
         const reservation = acceptedReservations.find(r => r.id === id);
         if (reservation) {
@@ -270,12 +255,10 @@ const DashboardPage = () => {
     }
   };
   
-  // Handler for deleting reservations
   const handleDeleteReservation = async (id: string, status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE') => {
     try {
       await reservationService.deleteReservation(id);
       
-      // Update the correct state array based on status
       if (status === 'EN_ATTENTE') {
         setPendingReservations(prev => prev.filter(r => r.id !== id));
       } else if (status === 'ACCEPTE') {
@@ -298,7 +281,6 @@ const DashboardPage = () => {
     }
   };
   
-  // Handler for form input changes
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -306,11 +288,9 @@ const DashboardPage = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
   
-  // Handler for creating new trip
   const handleCreateTrip = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate form
     if (
       !formData.destination ||
       !formData.departureDate ||
@@ -335,7 +315,6 @@ const DashboardPage = () => {
       return;
     }
     
-    // Check if departure date is before arrival date
     if (formData.departureDate > formData.arrivalDate) {
       toast({
         title: "Erreur",
@@ -348,12 +327,10 @@ const DashboardPage = () => {
     setIsSubmitting(true);
     
     try {
-      // Ensure user name is available for the gpName field
       if (!user.name) {
         throw new Error("Nom d'utilisateur manquant. Veuillez compléter votre profil.");
       }
       
-      // Create event with API
       const eventRequestData = {
         destination: formData.destination,
         departureDate: formData.departureDate.toISOString(),
@@ -371,7 +348,6 @@ const DashboardPage = () => {
       const createdEvent = await eventService.createEvent(eventRequestData);
       console.log('Created event:', createdEvent);
       
-      // Update local state with the new event
       setActiveTrips(prev => [...prev, createdEvent]);
       
       toast({
@@ -379,7 +355,6 @@ const DashboardPage = () => {
         description: `Votre voyage vers ${formData.destination} a été ajouté avec succès`
       });
       
-      // Reset form and close dialog
       setFormData({
         destination: '',
         departureDate: undefined,
@@ -403,7 +378,6 @@ const DashboardPage = () => {
     }
   };
   
-  // Calculer les statistiques
   const totalKg = acceptedReservations.reduce((sum, r) => sum + r.kgReserved, 0);
   const totalEarnings = acceptedReservations.reduce((sum, r) => sum + r.totalPrice, 0);
   
@@ -575,7 +549,6 @@ const DashboardPage = () => {
           </div>
         ) : (
           <>
-            {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               <StatsCard
                 title="Réservations en attente"
@@ -607,7 +580,6 @@ const DashboardPage = () => {
               />
             </div>
             
-            {/* Active Trips */}
             <h2 className="text-xl font-semibold mb-4">Mes voyages actifs</h2>
             <div className="mb-10">
               {activeTrips.length > 0 ? (
@@ -632,7 +604,6 @@ const DashboardPage = () => {
               )}
             </div>
             
-            {/* Reservation Tabs */}
             <h2 className="text-xl font-semibold mb-4">Gestion des réservations</h2>
             <Tabs 
               defaultValue="pending" 
@@ -653,7 +624,6 @@ const DashboardPage = () => {
                 <TabsTrigger value="rejected">Refusées</TabsTrigger>
               </TabsList>
               
-              {/* Pending Reservations Tab */}
               <TabsContent value="pending" className="space-y-6">
                 {pendingReservations.length > 0 ? (
                   pendingReservations.map(reservation => (
@@ -701,7 +671,6 @@ const DashboardPage = () => {
                 )}
               </TabsContent>
               
-              {/* Accepted Reservations Tab */}
               <TabsContent value="accepted" className="space-y-6">
                 {acceptedReservations.length > 0 ? (
                   acceptedReservations.map(reservation => (
@@ -763,7 +732,6 @@ const DashboardPage = () => {
                 )}
               </TabsContent>
               
-              {/* Rejected Reservations Tab */}
               <TabsContent value="rejected" className="space-y-6">
                 {rejectedReservations.length > 0 ? (
                   rejectedReservations.map(reservation => (
@@ -832,7 +800,6 @@ const DashboardPage = () => {
   );
 };
 
-// Stats Card Component
 interface StatsCardProps {
   title: string;
   value: string;
@@ -860,7 +827,6 @@ const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, description, 
   </Card>
 );
 
-// Trip Card Component
 interface TripCardProps {
   trip: GP;
 }
