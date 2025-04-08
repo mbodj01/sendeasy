@@ -18,7 +18,8 @@ export const mockGPs: GP[] = [
     pricePerKg: 25,
     totalKg: 20,
     availableKg: 10,
-    description: 'Vol direct Paris-Abidjan. Disponible pour récupérer des colis à Paris le jour du départ.'
+    description: 'Vol direct Paris-Abidjan. Disponible pour récupérer des colis à Paris le jour du départ.',
+    gpName: 'Jean Dupont'
   },
   {
     id: '2',
@@ -34,7 +35,8 @@ export const mockGPs: GP[] = [
     arrivalDate: new Date(2023, 5, 21), // June 21, 2023
     pricePerKg: 20,
     totalKg: 25,
-    availableKg: 15
+    availableKg: 15,
+    gpName: 'Marie Martin'
   },
   {
     id: '3',
@@ -50,7 +52,8 @@ export const mockGPs: GP[] = [
     arrivalDate: new Date(2023, 5, 19), // June 19, 2023
     pricePerKg: 22,
     totalKg: 15,
-    availableKg: 8
+    availableKg: 8,
+    gpName: 'Ahmed Bamba'
   },
   {
     id: '4',
@@ -66,7 +69,8 @@ export const mockGPs: GP[] = [
     arrivalDate: new Date(2023, 5, 26), // June 26, 2023
     pricePerKg: 18,
     totalKg: 20,
-    availableKg: 12
+    availableKg: 12,
+    gpName: 'Sophie Dubois'
   },
   {
     id: '5',
@@ -82,7 +86,8 @@ export const mockGPs: GP[] = [
     arrivalDate: new Date(2023, 6, 6), // July 6, 2023
     pricePerKg: 23,
     totalKg: 30,
-    availableKg: 20
+    availableKg: 20,
+    gpName: 'Omar Sy'
   }
 ];
 

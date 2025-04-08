@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -85,7 +86,7 @@ const ReservationsPage = () => {
   const handleAcceptReservation = async (id: string) => {
     try {
       // Call API to accept reservation
-      await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
+      await reservationService.updateReservationStatus(id, { statut: 'ACCEPTE' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 
@@ -114,7 +115,7 @@ const ReservationsPage = () => {
   const handleRejectReservation = async (id: string) => {
     try {
       // Call API to reject reservation
-      await reservationService.updateReservationStatus(id, { status: 'REFUSE' });
+      await reservationService.updateReservationStatus(id, { statut: 'REFUSE' });
       
       // Update local state
       const updatedReservations = reservations.map(reservation => 

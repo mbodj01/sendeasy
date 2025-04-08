@@ -1,6 +1,5 @@
 
 export interface GP {
-  [x: string]: string;
   id: string;
   user: {
     id: string;
@@ -16,6 +15,7 @@ export interface GP {
   availableKg: number;
   totalKg: number;
   description?: string;
+  gpName?: string; // Add gpName field to support the name of the GP who created the event
 }
 
 export interface Reservation {
