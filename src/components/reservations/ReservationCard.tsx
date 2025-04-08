@@ -32,8 +32,13 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
   const isGP = user?.role === 'GP';
   
   // Safe date formatting function
-  const formatDate = (dateString: string | Date): string => {
+  const formatDate = (dateString: string | Date | undefined): string => {
     try {
+      // Handle undefined or null dates
+      if (!dateString) {
+        return 'Date non disponible';
+      }
+      
       // If it's already a Date object
       if (dateString instanceof Date) {
         return isValid(dateString) 
