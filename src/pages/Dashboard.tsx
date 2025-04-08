@@ -1,10 +1,11 @@
+
 import React, { useState, useEffect } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import { Reservation, GP } from '@/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Users, Clock, Package, ArrowUp, Trash2 } from 'lucide-react';
+import { Loader2, Plus, Users, Clock, Package, ArrowUp, Trash2, Check, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,6 +25,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -48,7 +55,9 @@ const DashboardPage = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [pendingReservations, setPendingReservations] = useState<Reservation[]>([]);
+  const [acceptedReservations, setAcceptedReservations] = useState<Reservation[]>([]);
+  const [rejectedReservations, setRejectedReservations] = useState<Reservation[]>([]);
   const [activeTrips, setActiveTrips] = useState<GP[]>([]);
   
   // Form state for creating a new trip
@@ -62,6 +71,7 @@ const DashboardPage = () => {
     description: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState("pending");
   
   // Redirect if not logged in
   if (!user) {
@@ -113,23 +123,47 @@ const DashboardPage = () => {
           });
         }
         
-        // Fetch reservations from API
+        // Fetch pending reservations
         try {
-          const gpReservations = await reservationService.getGPReservations(user.id);
-          console.log('Fetched reservations from API:', gpReservations);
-          
-          if (Array.isArray(gpReservations)) {
-            setReservations(gpReservations);
-          } else {
-            console.warn('Reservations data is not an array:', gpReservations);
-            setReservations([]);
-          }
+          const pendingReservations = await reservationService.getGPPendingReservations(user.id);
+          console.log('Fetched pending reservations:', pendingReservations);
+          setPendingReservations(Array.isArray(pendingReservations) ? pendingReservations : []);
         } catch (error) {
-          console.error('Failed to fetch reservations from API:', error);
-          setReservations([]);
+          console.error('Failed to fetch pending reservations:', error);
+          setPendingReservations([]);
           toast({
             title: "Erreur",
-            description: "Impossible de charger vos réservations",
+            description: "Impossible de charger les réservations en attente",
+            variant: "destructive"
+          });
+        }
+        
+        // Fetch accepted reservations
+        try {
+          const acceptedReservations = await reservationService.getGPAcceptedReservations(user.id);
+          console.log('Fetched accepted reservations:', acceptedReservations);
+          setAcceptedReservations(Array.isArray(acceptedReservations) ? acceptedReservations : []);
+        } catch (error) {
+          console.error('Failed to fetch accepted reservations:', error);
+          setAcceptedReservations([]);
+          toast({
+            title: "Erreur",
+            description: "Impossible de charger les réservations acceptées",
+            variant: "destructive"
+          });
+        }
+        
+        // Fetch rejected reservations
+        try {
+          const rejectedReservations = await reservationService.getGPRejectedReservations(user.id);
+          console.log('Fetched rejected reservations:', rejectedReservations);
+          setRejectedReservations(Array.isArray(rejectedReservations) ? rejectedReservations : []);
+        } catch (error) {
+          console.error('Failed to fetch rejected reservations:', error);
+          setRejectedReservations([]);
+          toast({
+            title: "Erreur",
+            description: "Impossible de charger les réservations refusées",
             variant: "destructive"
           });
         }
@@ -153,16 +187,14 @@ const DashboardPage = () => {
   // Handler for accepting reservations
   const handleAcceptReservation = async (id: string) => {
     try {
-      await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
+      await reservationService.updateReservationStatus(id, { statut: 'ACCEPTE' });
       
-      // Update local state
-      const updatedReservations = reservations.map(reservation => 
-        reservation.id === id 
-          ? { ...reservation, status: 'ACCEPTE' as const } 
-          : reservation
-      );
-      
-      setReservations(updatedReservations);
+      // Remove from pending and add to accepted
+      const reservation = pendingReservations.find(r => r.id === id);
+      if (reservation) {
+        setPendingReservations(prev => prev.filter(r => r.id !== id));
+        setAcceptedReservations(prev => [...prev, {...reservation, status: 'ACCEPTE' as const}]);
+      }
       
       toast({
         title: "Réservation acceptée",
@@ -181,16 +213,14 @@ const DashboardPage = () => {
   // Handler for rejecting reservations
   const handleRejectReservation = async (id: string) => {
     try {
-      await reservationService.updateReservationStatus(id, { status: 'REFUSE' });
+      await reservationService.updateReservationStatus(id, { statut: 'REFUSE' });
       
-      // Update local state
-      const updatedReservations = reservations.map(reservation => 
-        reservation.id === id 
-          ? { ...reservation, status: 'REFUSE' as const } 
-          : reservation
-      );
-      
-      setReservations(updatedReservations);
+      // Remove from pending and add to rejected
+      const reservation = pendingReservations.find(r => r.id === id);
+      if (reservation) {
+        setPendingReservations(prev => prev.filter(r => r.id !== id));
+        setRejectedReservations(prev => [...prev, {...reservation, status: 'REFUSE' as const}]);
+      }
       
       toast({
         title: "Réservation refusée",
@@ -206,15 +236,53 @@ const DashboardPage = () => {
     }
   };
   
+  // Handler for changing status back to pending
+  const handleSetPending = async (id: string, currentStatus: 'ACCEPTE' | 'REFUSE') => {
+    try {
+      await reservationService.updateReservationStatus(id, { statut: 'EN_ATTENTE' });
+      
+      // Move reservation from current list to pending list
+      if (currentStatus === 'ACCEPTE') {
+        const reservation = acceptedReservations.find(r => r.id === id);
+        if (reservation) {
+          setAcceptedReservations(prev => prev.filter(r => r.id !== id));
+          setPendingReservations(prev => [...prev, {...reservation, status: 'EN_ATTENTE' as const}]);
+        }
+      } else {
+        const reservation = rejectedReservations.find(r => r.id === id);
+        if (reservation) {
+          setRejectedReservations(prev => prev.filter(r => r.id !== id));
+          setPendingReservations(prev => [...prev, {...reservation, status: 'EN_ATTENTE' as const}]);
+        }
+      }
+      
+      toast({
+        title: "Statut modifié",
+        description: "La réservation est maintenant en attente de décision"
+      });
+    } catch (error) {
+      console.error('Error setting reservation to pending:', error);
+      toast({
+        title: "Erreur",
+        description: "Impossible de modifier le statut de la réservation",
+        variant: "destructive"
+      });
+    }
+  };
+  
   // Handler for deleting reservations
-  const handleDeleteReservation = async (id: string) => {
+  const handleDeleteReservation = async (id: string, status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE') => {
     try {
       await reservationService.deleteReservation(id);
       
-      // Update local state
-      const updatedReservations = reservations.filter(reservation => reservation.id !== id);
-      
-      setReservations(updatedReservations);
+      // Update the correct state array based on status
+      if (status === 'EN_ATTENTE') {
+        setPendingReservations(prev => prev.filter(r => r.id !== id));
+      } else if (status === 'ACCEPTE') {
+        setAcceptedReservations(prev => prev.filter(r => r.id !== id));
+      } else if (status === 'REFUSE') {
+        setRejectedReservations(prev => prev.filter(r => r.id !== id));
+      }
       
       toast({
         title: "Réservation supprimée",
@@ -334,10 +402,6 @@ const DashboardPage = () => {
       setIsSubmitting(false);
     }
   };
-  
-  // Filtrer les réservations selon leur statut
-  const pendingReservations = reservations.filter(r => r.status === 'EN_ATTENTE');
-  const acceptedReservations = reservations.filter(r => r.status === 'ACCEPTE');
   
   // Calculer les statistiques
   const totalKg = acceptedReservations.reduce((sum, r) => sum + r.kgReserved, 0);
@@ -568,95 +632,199 @@ const DashboardPage = () => {
               )}
             </div>
             
-            {/* Pending Reservations */}
-            <h2 className="text-xl font-semibold mb-4">Demandes de réservation en attente</h2>
-            <div className="space-y-6 mb-10">
-              {pendingReservations.length > 0 ? (
-                pendingReservations.map(reservation => (
-                  <div key={reservation.id} className="relative">
-                    <ReservationCard
-                      reservation={reservation}
-                      onAccept={handleAcceptReservation}
-                      onReject={handleRejectReservation}
-                    />
-                    <div className="absolute top-4 right-4">
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Cette action est irréversible. La réservation sera définitivement supprimée
-                              de votre tableau de bord.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteReservation(reservation.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                              Supprimer
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+            {/* Reservation Tabs */}
+            <h2 className="text-xl font-semibold mb-4">Gestion des réservations</h2>
+            <Tabs 
+              defaultValue="pending" 
+              value={activeTab}
+              onValueChange={setActiveTab}
+              className="mb-8"
+            >
+              <TabsList className="mb-6">
+                <TabsTrigger value="pending" className="relative">
+                  En attente
+                  {pendingReservations.length > 0 && (
+                    <span className="absolute -top-1 -right-1 bg-primary text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                      {pendingReservations.length}
+                    </span>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger value="accepted">Acceptées</TabsTrigger>
+                <TabsTrigger value="rejected">Refusées</TabsTrigger>
+              </TabsList>
+              
+              {/* Pending Reservations Tab */}
+              <TabsContent value="pending" className="space-y-6">
+                {pendingReservations.length > 0 ? (
+                  pendingReservations.map(reservation => (
+                    <div key={reservation.id} className="relative">
+                      <ReservationCard
+                        reservation={reservation}
+                        onAccept={() => handleAcceptReservation(reservation.id)}
+                        onReject={() => handleRejectReservation(reservation.id)}
+                      />
+                      <div className="absolute top-4 right-4">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Cette action est irréversible. La réservation sera définitivement supprimée
+                                de votre tableau de bord.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Annuler</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => handleDeleteReservation(reservation.id, 'EN_ATTENTE')} 
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Supprimer
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
+                    <p className="text-muted-foreground">
+                      Aucune demande de réservation en attente
+                    </p>
                   </div>
-                ))
-              ) : (
-                <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
-                  <p className="text-muted-foreground">
-                    Aucune demande de réservation en attente
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Accepted Reservations */}
-            <h2 className="text-xl font-semibold mb-4">Réservations acceptées</h2>
-            <div className="space-y-6 mb-10">
-              {acceptedReservations.length > 0 ? (
-                acceptedReservations.map(reservation => (
-                  <div key={reservation.id} className="relative">
-                    <ReservationCard
-                      reservation={reservation}
-                    />
-                    <div className="absolute top-4 right-4">
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Cette action est irréversible. La réservation sera définitivement supprimée
-                              de votre tableau de bord.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteReservation(reservation.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                              Supprimer
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                )}
+              </TabsContent>
+              
+              {/* Accepted Reservations Tab */}
+              <TabsContent value="accepted" className="space-y-6">
+                {acceptedReservations.length > 0 ? (
+                  acceptedReservations.map(reservation => (
+                    <div key={reservation.id} className="relative">
+                      <ReservationCard reservation={reservation} />
+                      <div className="absolute top-4 right-4 flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="icon" 
+                          className="h-8 w-8 bg-orange-50 hover:bg-orange-100 text-orange-500"
+                          onClick={() => handleSetPending(reservation.id, 'ACCEPTE')}
+                          title="Mettre en attente"
+                        >
+                          <Clock className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="icon" 
+                          className="h-8 w-8 bg-red-50 hover:bg-red-100 text-red-500"
+                          onClick={() => handleRejectReservation(reservation.id)}
+                          title="Refuser"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Cette action est irréversible. La réservation sera définitivement supprimée
+                                de votre tableau de bord.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Annuler</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => handleDeleteReservation(reservation.id, 'ACCEPTE')} 
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Supprimer
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
+                    <p className="text-muted-foreground">
+                      Aucune réservation acceptée pour le moment
+                    </p>
                   </div>
-                ))
-              ) : (
-                <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
-                  <p className="text-muted-foreground">
-                    Aucune réservation acceptée pour le moment
-                  </p>
-                </div>
-              )}
-            </div>
+                )}
+              </TabsContent>
+              
+              {/* Rejected Reservations Tab */}
+              <TabsContent value="rejected" className="space-y-6">
+                {rejectedReservations.length > 0 ? (
+                  rejectedReservations.map(reservation => (
+                    <div key={reservation.id} className="relative">
+                      <ReservationCard reservation={reservation} />
+                      <div className="absolute top-4 right-4 flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="icon" 
+                          className="h-8 w-8 bg-orange-50 hover:bg-orange-100 text-orange-500"
+                          onClick={() => handleSetPending(reservation.id, 'REFUSE')}
+                          title="Mettre en attente"
+                        >
+                          <Clock className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="icon" 
+                          className="h-8 w-8 bg-green-50 hover:bg-green-100 text-green-500"
+                          onClick={() => handleAcceptReservation(reservation.id)}
+                          title="Accepter"
+                        >
+                          <Check className="h-4 w-4" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Cette action est irréversible. La réservation sera définitivement supprimée
+                                de votre tableau de bord.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Annuler</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => handleDeleteReservation(reservation.id, 'REFUSE')} 
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Supprimer
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-8 bg-white rounded-xl shadow-sm glass">
+                    <p className="text-muted-foreground">
+                      Aucune réservation refusée pour le moment
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
           </>
         )}
       </div>

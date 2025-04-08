@@ -12,7 +12,7 @@ export interface ReservationRequest {
 
 // Interface pour mettre à jour le statut d'une réservation
 export interface ReservationStatusUpdate {
-  status: 'ACCEPTE' | 'REFUSE';
+  statut: 'ACCEPTE' | 'REFUSE' | 'EN_ATTENTE';
 }
 
 // Service pour les réservations
@@ -79,6 +79,69 @@ export const reservationService = {
       return Array.isArray(response) ? response : [];
     } catch (error) {
       console.error('Error fetching GP reservations:', error);
+      throw error;
+    }
+  },
+  
+  // Récupérer les réservations en attente pour un GP
+  getGPPendingReservations: async (gpId: string): Promise<Reservation[]> => {
+    try {
+      const response = await fetchApi(`/gp/${gpId}/pending`);
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return Array.isArray(response.data) ? response.data : [];
+        } else {
+          throw new Error(response.message || 'Erreur lors de la récupération des réservations en attente');
+        }
+      }
+      
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.error('Error fetching GP pending reservations:', error);
+      throw error;
+    }
+  },
+  
+  // Récupérer les réservations acceptées pour un GP
+  getGPAcceptedReservations: async (gpId: string): Promise<Reservation[]> => {
+    try {
+      const response = await fetchApi(`/gp/${gpId}/accepted`);
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return Array.isArray(response.data) ? response.data : [];
+        } else {
+          throw new Error(response.message || 'Erreur lors de la récupération des réservations acceptées');
+        }
+      }
+      
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.error('Error fetching GP accepted reservations:', error);
+      throw error;
+    }
+  },
+  
+  // Récupérer les réservations refusées pour un GP
+  getGPRejectedReservations: async (gpId: string): Promise<Reservation[]> => {
+    try {
+      const response = await fetchApi(`/gp/${gpId}/rejected`);
+      
+      // Vérifier le format de réponse
+      if (response && typeof response.success !== 'undefined') {
+        if (response.success && response.data) {
+          return Array.isArray(response.data) ? response.data : [];
+        } else {
+          throw new Error(response.message || 'Erreur lors de la récupération des réservations refusées');
+        }
+      }
+      
+      return Array.isArray(response) ? response : [];
+    } catch (error) {
+      console.error('Error fetching GP rejected reservations:', error);
       throw error;
     }
   },
