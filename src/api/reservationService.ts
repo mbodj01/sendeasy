@@ -86,7 +86,8 @@ export const reservationService = {
   // Récupérer les réservations en attente pour un GP
   getGPPendingReservations: async (gpId: string): Promise<Reservation[]> => {
     try {
-      const response = await fetchApi(`/gp/${gpId}/pending`);
+      // Correction de l'URL: ajout du slash après le nom d'hôte
+      const response = await fetchApi(`/api/gp/${gpId}/pending`);
       
       // Vérifier le format de réponse
       if (response && typeof response.success !== 'undefined') {
@@ -107,7 +108,8 @@ export const reservationService = {
   // Récupérer les réservations acceptées pour un GP
   getGPAcceptedReservations: async (gpId: string): Promise<Reservation[]> => {
     try {
-      const response = await fetchApi(`/gp/${gpId}/accepted`);
+      // Correction de l'URL: ajout du slash après le nom d'hôte
+      const response = await fetchApi(`/api/gp/${gpId}/accepted`);
       
       // Vérifier le format de réponse
       if (response && typeof response.success !== 'undefined') {
@@ -128,7 +130,8 @@ export const reservationService = {
   // Récupérer les réservations refusées pour un GP
   getGPRejectedReservations: async (gpId: string): Promise<Reservation[]> => {
     try {
-      const response = await fetchApi(`/gp/${gpId}/rejected`);
+      // Correction de l'URL: ajout du slash après le nom d'hôte
+      const response = await fetchApi(`/api/gp/${gpId}/rejected`);
       
       // Vérifier le format de réponse
       if (response && typeof response.success !== 'undefined') {
