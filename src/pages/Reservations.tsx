@@ -21,11 +21,13 @@ import {
 } from "@/components/ui/alert-dialog";
 
 const ReservationsPage = () => {
-  const { user } = useAuth();
+  const { user, latestNotificationId } = useAuth();
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const { toast } = useToast();
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = () => setRefreshKey(k => k + 1);
   
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -33,8 +35,6 @@ const ReservationsPage = () => {
   
   useEffect(() => {
     const fetchReservations = async () => {
-      setLoading(true);
-      
       try {
         if (!user || !user.id) {
           console.error('User ID is undefined, cannot fetch reservations');
@@ -53,10 +53,7 @@ const ReservationsPage = () => {
         console.log('Fetched reservations:', fetchedReservations);
         
         const formattedReservations = Array.isArray(fetchedReservations) 
-          ? fetchedReservations.map(res => ({
-              ...res,
-              status: res.status as 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE'
-            }))
+          ? fetchedReservations
           : [];
         
         setReservations(formattedReservations);
@@ -75,7 +72,7 @@ const ReservationsPage = () => {
     if (user) {
       fetchReservations();
     }
-  }, [user, toast]);
+  }, [user, toast, latestNotificationId, refreshKey]);
   
   const handleAcceptReservation = async (id: string) => {
     try {
@@ -131,41 +128,42 @@ const ReservationsPage = () => {
   
   const handleDeleteReservation = async (id: string) => {
     try {
-      await reservationService.deleteReservation(id);
+      await reservationService.cancelReservation(id);
       
-      const updatedReservations = reservations.filter(reservation => reservation.id !== id);
+      const updatedReservations = reservations.map(reservation =>
+        reservation.id === id ? { ...reservation, status: 'ANNULE' as const } : reservation
+      );
       setReservations(updatedReservations);
       
       toast({
-        title: "Réservation supprimée",
-        description: "La réservation a été supprimée avec succès"
+        title: "Réservation annulée",
+        description: "La réservation a été annulée"
       });
     } catch (error) {
       console.error('Error deleting reservation:', error);
       toast({
         title: "Erreur",
-        description: "Impossible de supprimer la réservation",
+        description: "Impossible d'annuler la réservation",
         variant: "destructive"
       });
     }
   };
   
   const canDeleteReservation = (reservation: Reservation) => {
-    if (user.role === 'GP') {
-      return true;
-    } else {
-      return reservation.status === 'EN_ATTENTE';
-    }
+    return reservation.status === 'EN_ATTENTE' || (reservation.status === 'ACCEPTE' &&
+      (reservation.parcelStatus || 'EN_ATTENTE_RECUPERATION') === 'EN_ATTENTE_RECUPERATION');
   };
   
   const getReservationsByStatus = (status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE') => {
-    return reservations.filter(reservation => reservation.status === status);
+    return reservations.filter(reservation => reservation.status === status
+      // Les colis remis restent dans « Acceptées »
+      || (status === 'ACCEPTE' && reservation.status === 'TERMINE'));
   };
   
   return (
     <PageLayout>
       <div className="container mx-auto px-4">
-        <h1 className="text-3xl font-bold mb-8">Mes réservations</h1>
+        <h1 className="text-2xl md:text-3xl font-bold mb-6 md:mb-8">Mes réservations</h1>
         
         {loading ? (
           <div className="flex items-center justify-center py-20">
@@ -183,7 +181,7 @@ const ReservationsPage = () => {
           </div>
         ) : (
           <Tabs defaultValue="EN_ATTENTE">
-            <TabsList className="mb-6">
+            <TabsList className="mb-6 grid h-auto w-full grid-cols-2 sm:inline-flex sm:w-auto">
               <TabsTrigger value="EN_ATTENTE">
                 En attente ({getReservationsByStatus('EN_ATTENTE').length})
               </TabsTrigger>
@@ -213,7 +211,7 @@ const ReservationsPage = () => {
                           <button 
                             onClick={() => setDeleteId(reservation.id)}
                             className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
-                            aria-label="Supprimer la réservation"
+                            aria-label="Annuler la réservation"
                           >
                             <Trash2 className="h-5 w-5" />
                           </button>
@@ -222,16 +220,16 @@ const ReservationsPage = () => {
                           <AlertDialogHeader>
                             <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Cette action ne peut pas être annulée. Cela supprimera définitivement votre réservation.
+                              Cette action ne peut pas être annulée. La réservation sera annulée.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogCancel>Retour</AlertDialogCancel>
                             <AlertDialogAction 
                               className="bg-red-600 hover:bg-red-700"
                               onClick={() => handleDeleteReservation(reservation.id)}
                             >
-                              Supprimer
+                              Confirmer
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
@@ -254,14 +252,15 @@ const ReservationsPage = () => {
                   <div key={reservation.id} className="relative">
                     <ReservationCard
                       reservation={reservation}
+                      onParcelChange={refresh}
                     />
-                    {user.role === 'GP' && (
+                    {canDeleteReservation(reservation) && (
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <button 
                             onClick={() => setDeleteId(reservation.id)}
                             className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
-                            aria-label="Supprimer la réservation"
+                            aria-label="Annuler la réservation"
                           >
                             <Trash2 className="h-5 w-5" />
                           </button>
@@ -270,16 +269,16 @@ const ReservationsPage = () => {
                           <AlertDialogHeader>
                             <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
                             <AlertDialogDescription>
-                              Cette action ne peut pas être annulée. Cela supprimera définitivement cette réservation.
+                              Cette action ne peut pas être annulée. La réservation sera annulée.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogCancel>Retour</AlertDialogCancel>
                             <AlertDialogAction 
                               className="bg-red-600 hover:bg-red-700"
                               onClick={() => handleDeleteReservation(reservation.id)}
                             >
-                              Supprimer
+                              Confirmer
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
@@ -303,36 +302,6 @@ const ReservationsPage = () => {
                     <ReservationCard
                       reservation={reservation}
                     />
-                    {user.role === 'GP' && (
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <button 
-                            onClick={() => setDeleteId(reservation.id)}
-                            className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
-                            aria-label="Supprimer la réservation"
-                          >
-                            <Trash2 className="h-5 w-5" />
-                          </button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Cette action ne peut pas être annulée. Cela supprimera définitivement cette réservation.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction 
-                              className="bg-red-600 hover:bg-red-700"
-                              onClick={() => handleDeleteReservation(reservation.id)}
-                            >
-                              Supprimer
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    )}
                   </div>
                 ))
               ) : (
@@ -349,16 +318,17 @@ const ReservationsPage = () => {
                 <div key={reservation.id} className="relative">
                   <ReservationCard
                     reservation={reservation}
+                    onParcelChange={refresh}
                     onAccept={user.role === 'GP' && reservation.status === 'EN_ATTENTE' ? handleAcceptReservation : undefined}
                     onReject={user.role === 'GP' && reservation.status === 'EN_ATTENTE' ? handleRejectReservation : undefined}
                   />
-                  {(user.role === 'GP' || (user.role === 'EXPEDITEUR' && reservation.status === 'EN_ATTENTE')) && (
+                  {canDeleteReservation(reservation) && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <button 
                           onClick={() => setDeleteId(reservation.id)}
                           className="absolute top-4 right-4 p-2 text-gray-500 hover:text-red-500 transition-colors"
-                          aria-label="Supprimer la réservation"
+                          aria-label="Annuler la réservation"
                         >
                           <Trash2 className="h-5 w-5" />
                         </button>
@@ -367,16 +337,16 @@ const ReservationsPage = () => {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Cette action ne peut pas être annulée. Cela supprimera définitivement cette réservation.
+                            Cette action ne peut pas être annulée. La réservation sera annulée.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Annuler</AlertDialogCancel>
+                          <AlertDialogCancel>Retour</AlertDialogCancel>
                           <AlertDialogAction 
                             className="bg-red-600 hover:bg-red-700"
                             onClick={() => handleDeleteReservation(reservation.id)}
                           >
-                            Supprimer
+                            Confirmer
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>

@@ -1,5 +1,9 @@
 
+export type ParcelStatus = 'EN_ATTENTE_RECUPERATION' | 'RECUPERE' | 'EN_TRANSIT' | 'ARRIVE' | 'LIVRE';
+export type TripStatus = 'EN_TRANSIT' | 'ARRIVE';
+
 export interface GP {
+  tripStatus?: TripStatus | null;
   id: string;
   user: {
     id: string;
@@ -8,6 +12,8 @@ export interface GP {
     phone: string;
     role: 'EXPEDITEUR' | 'GP';
   };
+  gpId?: string;
+  lieuDepart?: string;
   destination: string;
   departureDate: Date;
   arrivalDate: Date;
@@ -34,7 +40,11 @@ export interface Reservation {
   };
   kgReserved: number;
   description: string;
-  status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE';
+  status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE' | 'ANNULE' | 'TERMINE';
+  parcelStatus?: ParcelStatus | null;
+  nomReceveur?: string;
+  numeroReceveur?: string;
+  adresseReceveur?: string;
   createdAt: Date;
   destination: string;
   departureDate: Date;

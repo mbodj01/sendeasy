@@ -16,20 +16,49 @@ import { Button } from '@/components/ui/button';
 import { Reservation } from '@/types';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { reservationService } from '@/api/reservationService';
+import ParcelTracking from './ParcelTracking';
 
 interface ReservationCardProps {
   reservation: Reservation;
   onAccept?: (id: string) => void;
   onReject?: (id: string) => void;
+  // Appelé après un changement de suivi, pour recharger la liste
+  onParcelChange?: () => void;
 }
 
 const ReservationCard: React.FC<ReservationCardProps> = ({
   reservation,
   onAccept,
-  onReject
+  onReject,
+  onParcelChange
 }) => {
   const { user } = useAuth();
   const isGP = user?.role === 'GP';
+  const { toast } = useToast();
+  const [saving, setSaving] = React.useState(false);
+
+  const parcelStatus = reservation.status === 'ACCEPTE'
+    ? reservation.parcelStatus || 'EN_ATTENTE_RECUPERATION'
+    : reservation.status === 'TERMINE' ? 'LIVRE' : null;
+
+  const changeParcel = async (next: 'RECUPERE' | 'LIVRE') => {
+    setSaving(true);
+    try {
+      await reservationService.updateParcelStatus(reservation.id, next);
+      toast({ title: 'Suivi mis à jour', description: "L'expéditeur est notifié" });
+      onParcelChange?.();
+    } catch (error) {
+      toast({
+        title: 'Erreur',
+        description: error instanceof Error ? error.message : 'Impossible de mettre à jour le suivi',
+        variant: 'destructive'
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
   
   // Safe date formatting function
   const formatDate = (dateString: string | Date | undefined): string => {
@@ -74,6 +103,20 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
           icon: <XCircle className="h-4 w-4 mr-1" />,
           label: 'Refusée'
         };
+      case 'ANNULE':
+        return {
+          bg: 'bg-gray-100',
+          text: 'text-gray-700',
+          icon: <XCircle className="h-4 w-4 mr-1" />,
+          label: 'Annulée'
+        };
+      case 'TERMINE':
+        return {
+          bg: 'bg-blue-100',
+          text: 'text-blue-800',
+          icon: <CheckCircle className="h-4 w-4 mr-1" />,
+          label: 'Terminée'
+        };
       case 'EN_ATTENTE':
       default:
         return {
@@ -110,20 +153,31 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
         </div>
       );
     }
+    const next = parcelStatus === 'EN_ATTENTE_RECUPERATION' ? 'RECUPERE'
+      : parcelStatus === 'ARRIVE' ? 'LIVRE' : null;
+    if (isGP && next && onParcelChange) {
+      return (
+        <div className="p-4 bg-secondary/50 border-t border-gray-100">
+          <Button className="w-full" disabled={saving} onClick={() => changeParcel(next)}>
+            {next === 'RECUPERE' ? 'Marquer le colis récupéré' : 'Marquer remis au destinataire'}
+          </Button>
+        </div>
+      );
+    }
     return null;
   };
   
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden glass">
-      <div className="p-6">
-        <div className="flex justify-between items-start mb-4">
-          <h3 className="text-lg font-semibold">
+      <div className="p-4 sm:p-6 break-words">
+        <div className="flex flex-col items-start gap-2 mb-4 sm:flex-row sm:justify-between sm:pr-10">
+          <h3 className="text-lg font-semibold pr-10 sm:pr-0">
             {isGP ? 'Réservation de ' : 'Voyage vers '}
             {reservation.destination}
           </h3>
           <div 
             className={cn(
-              "text-sm font-medium px-3 py-1 rounded-full flex items-center",
+              "shrink-0 text-sm font-medium px-3 py-1 rounded-full flex items-center",
               statusBadge.bg,
               statusBadge.text
             )}
@@ -135,26 +189,26 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
         
         <div className="space-y-3">
           <div className="flex items-center text-sm text-muted-foreground">
-            <Calendar className="mr-2 h-4 w-4" />
+            <Calendar className="mr-2 h-4 w-4 shrink-0" />
             <div>
-              <span>Départ: {formatDate(reservation.departureDate)}</span>
-              <span className="mx-2">•</span>
+              <span className="block sm:inline">Départ: {formatDate(reservation.departureDate)}</span>
+              <span className="hidden sm:inline mx-2">•</span>
               <span>Arrivée: {formatDate(reservation.arrivalDate)}</span>
             </div>
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">
-            <Map className="mr-2 h-4 w-4" />
+            <Map className="mr-2 h-4 w-4 shrink-0" />
             <span>Destination: {reservation.destination}</span>
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">
-            <Package className="mr-2 h-4 w-4" />
+            <Package className="mr-2 h-4 w-4 shrink-0" />
             <span>{reservation.kgReserved} kg réservés • {reservation.totalPrice}€ total</span>
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">
-            <User className="mr-2 h-4 w-4" />
+            <User className="mr-2 h-4 w-4 shrink-0" />
             <span>
               {isGP ? 'Expéditeur: ' : 'GP: '}
               {isGP 
@@ -165,10 +219,16 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">
-            <Clock className="mr-2 h-4 w-4" />
+            <Clock className="mr-2 h-4 w-4 shrink-0" />
             <span>Réservé le {formatDate(reservation.createdAt)}</span>
           </div>
         </div>
+        
+        {reservation.nomReceveur && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Destinataire : {reservation.nomReceveur} · {reservation.numeroReceveur} · {reservation.adresseReceveur}
+          </p>
+        )}
         
         <div className="mt-4 pt-4 border-t border-gray-100">
           <div>
@@ -176,6 +236,8 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
             <p className="text-sm text-muted-foreground">{reservation.description}</p>
           </div>
         </div>
+        
+        {parcelStatus && <ParcelTracking status={parcelStatus} />}
       </div>
       
       {renderActions()}

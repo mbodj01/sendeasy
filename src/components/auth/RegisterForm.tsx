@@ -72,10 +72,10 @@ const RegisterForm = () => {
     }
 
     // Validate password length
-    if (formData.password.length < 6) {
+    if (formData.password.length < 8) {
       toast({
         title: "Erreur",
-        description: "Le mot de passe doit contenir au moins 6 caractères",
+        description: "Le mot de passe doit contenir au moins 8 caractères",
         variant: "destructive",
       });
       return false;
@@ -92,11 +92,11 @@ const RegisterForm = () => {
     }
 
     // Validate phone number format (simple version)
-    const phoneRegex = /^[0-9]{10}$/;
+    const phoneRegex = /^\+?[0-9]{9,15}$/;
     if (!phoneRegex.test(formData.phone)) {
       toast({
         title: "Erreur",
-        description: "Veuillez entrer un numéro de téléphone valide (10 chiffres)",
+        description: "Veuillez entrer un numéro de téléphone valide (9 à 15 chiffres)",
         variant: "destructive",
       });
       return false;

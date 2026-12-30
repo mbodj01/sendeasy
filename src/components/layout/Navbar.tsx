@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
-import { Bell, LogOut, Menu, User, X } from 'lucide-react';
+import NotificationBell from './NotificationBell';
+import { LogOut, Menu, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
@@ -18,7 +19,7 @@ const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout, notifications } = useAuth();
+  const { user, logout } = useAuth();
 
   // Track scroll for navbar styling
   useEffect(() => {
@@ -43,9 +44,7 @@ const Navbar = () => {
     <header
       className={cn(
         'fixed top-0 w-full z-50 transition-all duration-300',
-        isScrolled 
-          ? 'py-2 bg-white/90 backdrop-blur-md shadow-sm'
-          : 'py-4 bg-transparent'
+        isScrolled || mobileMenuOpen ? 'py-2 bg-white shadow-sm' : 'py-4 bg-transparent'
       )}
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
@@ -74,36 +73,7 @@ const Navbar = () => {
                 </Link>
               )}
               
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="relative">
-                    <Bell className="h-5 w-5" />
-                    {notifications && notifications.length > 0 && (
-                      <span className="absolute top-0 right-0 h-2 w-2 rounded-full bg-primary animate-pulse" />
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72">
-                  <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {notifications && notifications.length > 0 ? (
-                    notifications.map((notification, index) => (
-                      <DropdownMenuItem key={index} className="py-2 px-4 cursor-pointer">
-                        <div>
-                          <p className="font-medium">{notification.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {notification.message}
-                          </p>
-                        </div>
-                      </DropdownMenuItem>
-                    ))
-                  ) : (
-                    <DropdownMenuItem disabled>
-                      Aucune notification
-                    </DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <NotificationBell />
               
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -139,10 +109,12 @@ const Navbar = () => {
           )}
         </div>
 
+        <div className="flex items-center gap-1 md:hidden">
+        {user && <NotificationBell />}
         <Button 
           variant="ghost" 
           size="icon" 
-          className="md:hidden"
+          aria-label="Menu"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
         >
           {mobileMenuOpen ? (
@@ -151,10 +123,11 @@ const Navbar = () => {
             <Menu className="h-6 w-6" />
           )}
         </Button>
+        </div>
       </div>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 top-16 z-50 bg-white py-4 px-6 animate-slide-right md:hidden">
+        <div className="absolute inset-x-0 top-full h-[calc(100dvh-100%)] overflow-y-auto bg-white py-4 px-6 animate-slide-right md:hidden">
           <div className="flex flex-col space-y-6 pt-4">
             {user ? (
               <>
@@ -193,26 +166,6 @@ const Navbar = () => {
                   <LogOut className="mr-2 h-5 w-5" />
                   <span>Déconnexion</span>
                 </Button>
-                
-                <div className="pt-4 border-t border-gray-100">
-                  <h3 className="font-medium mb-2">Notifications</h3>
-                  <div className="max-h-48 overflow-y-auto">
-                    {notifications && notifications.length > 0 ? (
-                      notifications.map((notification, index) => (
-                        <div key={index} className="py-2 px-4 my-2 bg-secondary rounded-md">
-                          <p className="font-medium">{notification.title}</p>
-                          <p className="text-sm text-muted-foreground">
-                            {notification.message}
-                          </p>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground py-2">
-                        Aucune notification
-                      </p>
-                    )}
-                  </div>
-                </div>
               </>
             ) : (
               <>

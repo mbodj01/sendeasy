@@ -25,7 +25,7 @@ export interface ApiResponse<T> {
 
 export interface AuthResponse {
   user: User;
-  token?: string; // Pour quand Spring Security sera implémenté
+  token?: string;
 }
 
 // Service d'authentification
@@ -37,7 +37,7 @@ export const authService = {
       const response = await fetchApi('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify(data)
-      }) as ApiResponse<User>;
+      }) as ApiResponse<{ token: string; user: User }>;
       
       // Vérification que la réponse est un succès et contient des données
       if (!response) {
@@ -45,22 +45,20 @@ export const authService = {
         throw new Error('Réponse de connexion vide');
       }
       
-      console.log('Full API response structure:', response);
-      
       if (!response.success) {
         console.error('Login failed with message:', response.message);
         throw new Error(response.message || 'Échec de la connexion');
       }
       
       if (!response.data) {
-        console.error('Login response missing user data:', response);
+        console.error('Login response missing user data');
         throw new Error('Données utilisateur manquantes dans la réponse');
       }
       
       // Construire l'objet de réponse d'authentification
       const authResponse: AuthResponse = {
-        user: response.data,
-        // Ajouter le token si présent dans la réponse
+        user: response.data.user,
+        token: response.data.token
       };
       
       console.log('Login successful for user:', authResponse.user.name);

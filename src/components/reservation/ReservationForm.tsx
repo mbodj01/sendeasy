@@ -11,7 +11,6 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { reservationService } from '@/api/reservationService';
-import { notificationService } from '@/api/notificationService';
 
 interface ReservationFormProps {
   gp: GP;
@@ -21,6 +20,7 @@ interface ReservationFormProps {
 const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComplete }) => {
   const [kgReserved, setKgReserved] = useState<number>(1);
   const [description, setDescription] = useState<string>('');
+  const [receiver, setReceiver] = useState({ nomReceveur: '', numeroReceveur: '', adresseReceveur: '' });
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -57,25 +57,25 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
       return;
     }
     
+    if (!receiver.nomReceveur.trim() || !receiver.numeroReceveur.trim() || !receiver.adresseReceveur.trim()) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez renseigner le destinataire",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
       // Créer la réservation via l'API
-      const reservation = await reservationService.createReservation({
+      await reservationService.createReservation({
         eventId: gp.id,
-        expediteurId: user.id,
         kgReserved,
-        description
+        description,
+        ...receiver
       });
-      
-      // Envoyer une notification au GP
-      if (gp.user && gp.user.id) {
-        await notificationService.sendNotification({
-          userId: gp.user.id,
-          title: "Nouvelle demande de réservation",
-          message: `${user.name} a fait une demande de réservation pour votre voyage vers ${gp.destination}.`
-        });
-      }
       
       toast({
         title: "Réservation effectuée",
@@ -126,6 +126,21 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
           className="min-h-[120px]"
         />
       </div>
+      
+      {([
+        ['nomReceveur', 'Nom du destinataire'],
+        ['numeroReceveur', 'Téléphone du destinataire'],
+        ['adresseReceveur', 'Adresse du destinataire'],
+      ] as const).map(([field, label]) => (
+        <div key={field} className="space-y-2">
+          <Label htmlFor={field}>{label}</Label>
+          <Input
+            id={field}
+            value={receiver[field]}
+            onChange={(e) => setReceiver(prev => ({ ...prev, [field]: e.target.value }))}
+          />
+        </div>
+      ))}
       
       <div className="pt-2">
         <Button

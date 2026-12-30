@@ -71,15 +71,7 @@
   .link-hover {
     @apply relative after:absolute after:bg-primary after:bottom-0 after:left-0 after:h-[2px] 
     after:w-0 hover:after:w-full after:transition-all after:duration-300;
-  }
-  
-  .animate-in {
-    animation-name: fade-in;
-    animation-duration: 0.3s;
-    animation-timing-function: ease-out;
-    animation-fill-mode: forwards;
-  }
-}
+  }}
 
 /* Custom animations */
 .page-transition-enter {

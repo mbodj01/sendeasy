@@ -7,38 +7,18 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
   const url = `${API_BASE_URL}${endpoint}`;
   console.log('API Request to:', url);
   
-  // Si des headers sont fournis, on les utilise, sinon on initialise avec application/json
-  if (!options.headers) {
-    options.headers = {
-      'Content-Type': 'application/json',
-    };
-  }
-  
-  // Récupération du token d'authentification depuis le localStorage
-  const userString = localStorage.getItem('user');
-  if (userString && userString !== "undefined") {
-    try {
-      const parsedUser = JSON.parse(userString);
-      // Note: Cette partie est commentée car Spring Security n'est pas encore implémenté
-      // Décommentez cette partie une fois Spring Security en place
-      /* 
-      if (parsedUser.token) {
-        options.headers = {
-          ...options.headers,
-          'Authorization': `Bearer ${parsedUser.token}`,
-        };
-      }
-      */
-    } catch (error) {
-      console.error('Error parsing user from localStorage:', error);
-      // Continue without the authentication header
-    }
-  }
+  // Token envoyé avec chaque appel, sauf connexion et inscription
+  const isAuthCall = endpoint.startsWith('/api/auth/');
+  const token = localStorage.getItem('token');
+  options.headers = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+    ...(token && !isAuthCall ? { Authorization: `Bearer ${token}` } : {}),
+  };
   
   try {
     console.log('API Request options:', {
       method: options.method || 'GET',
-      headers: options.headers,
       bodyLength: options.body ? (options.body as string).length : 0
     });
     
@@ -46,6 +26,14 @@ export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
     console.log('API Response status:', response.status);
     
     // Si la réponse n'est pas ok, on lance une erreur
+    // Session expirée : on repart de la page de connexion
+    if (response.status === 401 && !isAuthCall) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+      throw new Error('Session expirée, reconnectez-vous');
+    }
+
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({
         message: `Erreur ${response.status}: ${response.statusText}`

@@ -1,9 +1,9 @@
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
 import { User, Notification as AppNotification } from '@/types';
-import { useNavigate } from 'react-router-dom';
+import { toast } from '@/hooks/use-toast';
 
 interface LocalNotification {
   id: string;
@@ -21,87 +21,47 @@ interface AuthContextType {
   logout: () => Promise<void>;
   notifications: LocalNotification[];
   markNotificationAsRead: (id: string) => void;
+  markAllNotificationsAsRead: () => void;
+  // Change à chaque nouvelle notification : les pages s'en servent pour se rafraîchir
+  latestNotificationId: string | undefined;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Make sure phone is not optional in mock users
-const MOCK_USERS = [
-  {
-    id: '1',
-    email: 'gp@example.com',
-    password: 'password',
-    name: 'Jean Dupont',
-    phone: '0123456789',
-    role: 'GP' as const
-  },
-  {
-    id: '2',
-    email: 'expediteur@example.com',
-    password: 'password',
-    name: 'Marie Martin', 
-    phone: '0123456789',
-    role: 'EXPEDITEUR' as const
+// Utilisateur enregistré, seulement s'il a aussi un token
+const readStoredUser = (): User | null => {
+  try {
+    const stored = localStorage.getItem('user');
+    return stored && localStorage.getItem('token') ? JSON.parse(stored) : null;
+  } catch {
+    return null;
   }
-];
-
-const MOCK_NOTIFICATIONS = [
-  {
-    id: '1',
-    title: 'Réservation acceptée',
-    message: 'Votre réservation pour Paris a été acceptée.',
-    read: false,
-    date: new Date()
-  },
-  {
-    id: '2',
-    title: 'Nouvelle demande',
-    message: 'Vous avez reçu une nouvelle demande de réservation.',
-    read: true,
-    date: new Date(Date.now() - 86400000) // 1 day ago
-  }
-];
+};
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<User | null>(readStoredUser);
+  const [loading, setLoading] = useState(false);
   const [notifications, setNotifications] = useState<LocalNotification[]>([]);
-  const [useApi, setUseApi] = useState(true); // Using real API by default
   
-  // We don't use useNavigate directly here because it would cause problems
-  // with the component tree rendering order
-  
+  // Notifications déjà vues, pour n'afficher un message que pour les nouvelles
+  const knownIds = useRef<Set<string> | null>(null);
+
+  // Vérifie les nouvelles notifications toutes les 15 secondes et au retour sur l'application
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser && storedUser !== "undefined") {
-      try {
-        const parsedUser = JSON.parse(storedUser);
-        setUser(parsedUser);
-        
-        if (useApi) {
-          loadUserNotifications(parsedUser.id);
-        } else {
-          const storedNotifications = localStorage.getItem('notifications');
-          if (storedNotifications && storedNotifications !== "undefined") {
-            try {
-              setNotifications(JSON.parse(storedNotifications));
-            } catch (error) {
-              console.error('Error parsing notifications from localStorage:', error);
-              setNotifications(MOCK_NOTIFICATIONS);
-              localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
-            }
-          } else {
-            setNotifications(MOCK_NOTIFICATIONS);
-            localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
-          }
-        }
-      } catch (error) {
-        console.error('Error parsing user from localStorage:', error);
-        localStorage.removeItem('user'); // Remove invalid JSON
-      }
-    }
-    setLoading(false);
-  }, [useApi]);
+    knownIds.current = null;
+    if (!user) return;
+
+    const refresh = () => {
+      if (!document.hidden) loadUserNotifications(user.id);
+    };
+    loadUserNotifications(user.id);
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [user]);
 
   const loadUserNotifications = async (userId: string) => {
     try {
@@ -115,64 +75,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         date: new Date(n.createdAt)
       }));
       
+      // Réponse arrivée après une déconnexion : on l'ignore
+      if (readStoredUser()?.id !== userId) return;
+
+      const known = knownIds.current;
+      if (known) {
+        const fresh = convertedNotifs.filter(n => !n.read && !known.has(n.id));
+        if (fresh.length > 0) {
+          toast({ title: fresh[0].title, description: fresh[0].message });
+        }
+      }
+      knownIds.current = new Set(convertedNotifs.map(n => n.id));
       setNotifications(convertedNotifs);
     } catch (error) {
       console.error('Error loading notifications:', error);
-      const storedNotifications = localStorage.getItem('notifications');
-      if (storedNotifications && storedNotifications !== "undefined") {
-        try {
-          setNotifications(JSON.parse(storedNotifications));
-        } catch (error) {
-          console.error('Error parsing stored notifications:', error);
-          setNotifications(MOCK_NOTIFICATIONS);
-        }
-      } else {
-        setNotifications(MOCK_NOTIFICATIONS);
-      }
     }
+  };
+
+  const openSession = async (email: string, password: string) => {
+    const response = await authService.login({ email, password });
+    if (!response.token || !response.user) {
+      throw new Error('Réponse de connexion invalide');
+    }
+    localStorage.setItem('token', response.token);
+    localStorage.setItem('user', JSON.stringify(response.user));
+    setUser(response.user);
   };
 
   const login = async (email: string, password: string) => {
     setLoading(true);
-    
     try {
-      if (useApi) {
-        console.log('Using real API for login');
-        const response = await authService.login({ email, password });
-        console.log('Login API response processed:', response);
-        
-        if (!response) {
-          throw new Error('Réponse de connexion vide');
-        }
-        
-        if (!response.user) {
-          throw new Error('Réponse de connexion invalide (utilisateur manquant)');
-        }
-        
-        setUser(response.user);
-        localStorage.setItem('user', JSON.stringify(response.user));
-        
-        await loadUserNotifications(response.user.id);
-      } else {
-        const matchedUser = MOCK_USERS.find(
-          u => u.email === email && u.password === password
-        );
-        
-        if (!matchedUser) {
-          throw new Error('Identifiants invalides');
-        }
-        
-        const { password: _, ...userWithoutPassword } = matchedUser;
-        
-        setUser(userWithoutPassword);
-        localStorage.setItem('user', JSON.stringify(userWithoutPassword));
-        
-        setNotifications(MOCK_NOTIFICATIONS);
-        localStorage.setItem('notifications', JSON.stringify(MOCK_NOTIFICATIONS));
-      }
-    } catch (error) {
-      console.error('Login error:', error);
-      throw error;
+      await openSession(email, password);
     } finally {
       setLoading(false);
     }
@@ -180,46 +113,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const register = async (userData: Omit<User, 'id'> & { password: string }) => {
     setLoading(true);
-    
     try {
-      if (useApi) {
-        // Ensure phone is not undefined before calling the API
-        const userDataToSend = {
-          ...userData,
-          // Ensure phone is a string, defaulting to empty string if not provided
-          phone: userData.phone || ''
-        };
-        
-        const response = await authService.register(userDataToSend);
-        setUser(response.user);
-        localStorage.setItem('user', JSON.stringify(response.user));
-        
-        setNotifications([]);
-      } else {
-        // Ensure phone is provided for mock user
-        const newUser = {
-          ...userData,
-          id: Math.random().toString(36).substr(2, 9),
-          phone: userData.phone || '' // Ensure phone is a string
-        };
-        
-        if (MOCK_USERS.some(u => u.email === userData.email)) {
-          throw new Error('Cet email est déjà utilisé');
-        }
-        
-        MOCK_USERS.push(newUser as typeof MOCK_USERS[0]);
-        
-        const { password: _, ...userWithoutPassword } = newUser;
-        
-        setUser(userWithoutPassword);
-        localStorage.setItem('user', JSON.stringify(userWithoutPassword));
-        
-        setNotifications([]);
-        localStorage.setItem('notifications', JSON.stringify([]));
-      }
-    } catch (error) {
-      console.error('Registration error:', error);
-      throw error;
+      await authService.register({ ...userData, phone: userData.phone || '' });
+      // L'inscription ne renvoie pas de token : on se connecte juste après
+      await openSession(userData.email, userData.password);
     } finally {
       setLoading(false);
     }
@@ -228,28 +125,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async () => {
     setUser(null);
     setNotifications([]);
+    localStorage.removeItem('token');
     localStorage.removeItem('user');
-    localStorage.removeItem('notifications');
-    
-    // We don't use navigate here, as it would cause issues with component tree rendering
-    // The redirection will be handled in the components that use this context
   };
 
   const markNotificationAsRead = async (id: string) => {
     try {
-      if (useApi && user) {
+      if (user) {
         await notificationService.markNotificationAsRead(id);
         await loadUserNotifications(user.id);
-      } else {
-        const updatedNotifications = notifications.map(notification => 
-          notification.id === id ? { ...notification, read: true } : notification
-        );
-        
-        setNotifications(updatedNotifications);
-        localStorage.setItem('notifications', JSON.stringify(updatedNotifications));
       }
     } catch (error) {
       console.error('Error marking notification as read:', error);
+    }
+  };
+
+  const markAllNotificationsAsRead = async () => {
+    if (!user) return;
+    try {
+      await Promise.all(
+        notifications.filter(n => !n.read).map(n => notificationService.markNotificationAsRead(n.id))
+      );
+      await loadUserNotifications(user.id);
+    } catch (error) {
+      console.error('Error marking notifications as read:', error);
     }
   };
 
@@ -262,7 +161,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register, 
         logout, 
         notifications,
-        markNotificationAsRead
+        markNotificationAsRead,
+        markAllNotificationsAsRead,
+        latestNotificationId: notifications[0]?.id
       }}
     >
       {children}

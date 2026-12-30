@@ -75,8 +75,8 @@ const ProfilePage = () => {
     email: z.string().email({
       message: "Veuillez entrer une adresse email valide."
     }),
-    phone: z.string().min(10, {
-      message: "Le numéro de téléphone doit contenir au moins 10 caractères."
+    phone: z.string().min(9, {
+      message: "Le numéro de téléphone doit contenir au moins 9 caractères."
     })
   });
 

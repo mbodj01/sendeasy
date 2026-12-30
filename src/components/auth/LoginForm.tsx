@@ -119,18 +119,6 @@ const LoginForm = () => {
         </p>
       </div>
       
-      {/* Demo account info */}
-      <div className="mt-8 p-4 border border-muted rounded-md bg-secondary/50">
-        <p className="text-xs text-muted-foreground mb-2 font-medium">Comptes de démonstration:</p>
-        <div className="text-xs text-muted-foreground space-y-1">
-          <p>
-            <span className="font-medium">GP:</span> gp@example.com / password
-          </p>
-          <p>
-            <span className="font-medium">Expéditeur:</span> expediteur@example.com / password
-          </p>
-        </div>
-      </div>
     </div>
   );
 };

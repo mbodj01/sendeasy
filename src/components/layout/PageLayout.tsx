@@ -24,7 +24,7 @@ const PageLayout: React.FC<PageLayoutProps> = ({
         className={cn(
           "flex-grow pt-20",
           fullHeight ? "flex items-center" : "",
-          !withoutPadding && "py-12 md:py-16",
+          !withoutPadding && "pb-12 md:pt-24 md:pb-16",
           className
         )}
       >

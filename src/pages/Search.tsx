@@ -23,7 +23,7 @@ const SearchPage = () => {
     const fetchEvents = async () => {
       setLoading(true);
       try {
-        const events = await eventService.getEvents();
+        const events = (await eventService.getEvents()).filter(e => !e.tripStatus);
         setGps(events);
         setFilteredGps(events);
       } catch (error) {
@@ -54,7 +54,7 @@ const SearchPage = () => {
     
     try {
       // Récupérer les événements filtrés par destination depuis l'API
-      let filteredEvents = await eventService.getEvents(filters.destination);
+      let filteredEvents = (await eventService.getEvents(filters.destination)).filter(e => !e.tripStatus);
       
       // Filtres supplémentaires côté client
       if (filters.date) {

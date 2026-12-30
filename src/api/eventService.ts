@@ -4,14 +4,12 @@ import { GP } from '@/types';
 
 // Interface pour les événements de voyage (GP)
 export interface EventRequest {
+  lieuDepart: string;
   destination: string;
   departureDate: string; // Format ISO
   arrivalDate: string; // Format ISO
   pricePerKg: number;
   totalKg: number;
-  availableKg: number;
-  gpId: string;
-  gpName: string; // Added to match the database constraint
   description?: string;
 }
 
@@ -69,23 +67,9 @@ export const eventService = {
   
   // Récupérer les événements d'un GP spécifique
   getGPEvents: async (gpId: string): Promise<GP[]> => {
-    try {
-      const response = await fetchApi(`/api/events?gpId=${gpId}`);
-      console.log('API response for getGPEvents:', response);
-      
-      if (response && typeof response.success !== 'undefined') {
-        if (response.success && response.data) {
-          return Array.isArray(response.data) ? response.data : [];
-        } else {
-          throw new Error(response.message || 'Erreur lors de la récupération des événements du GP');
-        }
-      }
-      
-      return Array.isArray(response) ? response : [];
-    } catch (error) {
-      console.error('Error fetching GP events:', error);
-      throw error;
-    }
+    // L'API ne filtre pas par GP : on filtre ici
+    const events = await eventService.getEvents();
+    return events.filter(event => event.gpId === gpId);
   },
   
   // Récupérer un événement par son ID
@@ -109,6 +93,10 @@ export const eventService = {
     }
   },
   
+  // Départ ou arrivée du voyage : met à jour tous les colis (GP)
+  updateTripStatus: (id: string, tripStatus: 'EN_TRANSIT' | 'ARRIVE') =>
+    fetchApi(`/api/events/${id}/status`, { method: 'PUT', body: JSON.stringify({ tripStatus }) }),
+
   // Supprimer un événement
   deleteEvent: async (id: string): Promise<void> => {
     try {

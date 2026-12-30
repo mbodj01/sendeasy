@@ -5,15 +5,47 @@ import { Reservation } from '@/types';
 // Interface pour les requêtes de réservation
 export interface ReservationRequest {
   eventId: string;
-  expediteurId: string;
   kgReserved: number;
   description: string;
+  nomReceveur: string;
+  numeroReceveur: string;
+  adresseReceveur: string;
 }
 
 // Interface pour mettre à jour le statut d'une réservation
 export interface ReservationStatusUpdate {
-  status: 'ACCEPTE' | 'REFUSE' | 'EN_ATTENTE';  // Modifié de 'statut' à 'status' pour correspondre à l'API
+  status: 'ACCEPTE' | 'REFUSE' | 'ANNULE' | 'TERMINE';
 }
+
+// L'API renvoie eventDestination, gpName... : on les adapte aux écrans
+// et on complète les dates et le prix avec le voyage
+const withTripDetails = async (items: any[]): Promise<Reservation[]> => {
+  const trips = new Map<string, any>();
+  await Promise.all([...new Set(items.map(r => r.eventId))].map(async (eventId) => {
+    try {
+      trips.set(eventId, await fetchApi(`/api/events/${eventId}`));
+    } catch (error) {
+      console.error('Voyage introuvable:', eventId, error);
+    }
+  }));
+  return items.map((r) => {
+    const trip = trips.get(r.eventId);
+    return {
+      ...r,
+      destination: r.eventDestination,
+      departureDate: trip?.departureDate,
+      arrivalDate: trip?.arrivalDate,
+      totalPrice: (trip?.pricePerKg ?? 0) * r.kgReserved,
+      user: { name: r.expediteurName, email: '', phone: '' },
+      gpUser: { name: r.gpName, email: '', phone: '' },
+    };
+  });
+};
+
+const fetchList = async (endpoint: string): Promise<Reservation[]> => {
+  const response = await fetchApi(endpoint);
+  return withTripDetails(Array.isArray(response) ? response : []);
+};
 
 // Service pour les réservations
 export const reservationService = {
@@ -41,134 +73,12 @@ export const reservationService = {
     }
   },
   
-  // Récupérer les réservations d'un expéditeur
-  getUserReservations: async (expediteurId: string): Promise<Reservation[]> => {
-    try {
-      const response = await fetchApi(`/api/reservations?expediteurId=${expediteurId}`);
-      
-      // Vérifier le format de réponse
-      if (response && typeof response.success !== 'undefined') {
-        if (response.success && response.data) {
-          return Array.isArray(response.data) ? response.data : [];
-        } else {
-          throw new Error(response.message || 'Erreur lors de la récupération des réservations');
-        }
-      }
-      
-      return Array.isArray(response) ? response : [];
-    } catch (error) {
-      console.error('Error fetching user reservations:', error);
-      throw error;
-    }
-  },
-  
-  // Récupérer les réservations pour un GP
-  getGPReservations: async (gpId: string): Promise<Reservation[]> => {
-    try {
-      const response = await fetchApi(`/api/reservations?gpId=${gpId}`);
-      
-      // Vérifier le format de réponse
-      if (response && typeof response.success !== 'undefined') {
-        if (response.success && response.data) {
-          return Array.isArray(response.data) ? response.data : [];
-        } else {
-          throw new Error(response.message || 'Erreur lors de la récupération des réservations');
-        }
-      }
-      
-      return Array.isArray(response) ? response : [];
-    } catch (error) {
-      console.error('Error fetching GP reservations:', error);
-      throw error;
-    }
-  },
-  
-  // Récupérer les réservations en attente pour un GP
-  getGPPendingReservations: async (gpId: string): Promise<Reservation[]> => {
-    try {
-      // Correction de l'URL: ajout d'un slash manquant
-      const response = await fetchApi(`/api/reservations/gp/${gpId}/pending`);
-      
-      // Vérifier le format de réponse
-      if (response && typeof response.success !== 'undefined') {
-        if (response.success && response.data) {
-          return Array.isArray(response.data) ? response.data : [];
-        } else {
-          throw new Error(response.message || 'Erreur lors de la récupération des réservations en attente');
-        }
-      }
-      
-      return Array.isArray(response) ? response : [];
-    } catch (error) {
-      console.error('Error fetching GP pending reservations:', error);
-      throw error;
-    }
-  },
-  
-  // Récupérer les réservations acceptées pour un GP
-  getGPAcceptedReservations: async (gpId: string): Promise<Reservation[]> => {
-    try {
-      // Correction de l'URL: ajout d'un slash manquant
-      const response = await fetchApi(`/api/reservations/gp/${gpId}/accepted`);
-      
-      // Vérifier le format de réponse
-      if (response && typeof response.success !== 'undefined') {
-        if (response.success && response.data) {
-          return Array.isArray(response.data) ? response.data : [];
-        } else {
-          throw new Error(response.message || 'Erreur lors de la récupération des réservations acceptées');
-        }
-      }
-      
-      return Array.isArray(response) ? response : [];
-    } catch (error) {
-      console.error('Error fetching GP accepted reservations:', error);
-      throw error;
-    }
-  },
-  
-  // Récupérer les réservations refusées pour un GP
-  getGPRejectedReservations: async (gpId: string): Promise<Reservation[]> => {
-    try {
-      // Correction de l'URL: ajout d'un slash manquant
-      const response = await fetchApi(`/api/reservations/gp/${gpId}/rejected`);
-      
-      // Vérifier le format de réponse
-      if (response && typeof response.success !== 'undefined') {
-        if (response.success && response.data) {
-          return Array.isArray(response.data) ? response.data : [];
-        } else {
-          throw new Error(response.message || 'Erreur lors de la récupération des réservations refusées');
-        }
-      }
-      
-      return Array.isArray(response) ? response : [];
-    } catch (error) {
-      console.error('Error fetching GP rejected reservations:', error);
-      throw error;
-    }
-  },
-  
-  // Récupérer les réservations pour un événement
-  getEventReservations: async (eventId: string): Promise<Reservation[]> => {
-    try {
-      const response = await fetchApi(`/api/reservations?eventId=${eventId}`);
-      
-      // Vérifier le format de réponse
-      if (response && typeof response.success !== 'undefined') {
-        if (response.success && response.data) {
-          return Array.isArray(response.data) ? response.data : [];
-        } else {
-          throw new Error(response.message || 'Erreur lors de la récupération des réservations');
-        }
-      }
-      
-      return Array.isArray(response) ? response : [];
-    } catch (error) {
-      console.error('Error fetching event reservations:', error);
-      throw error;
-    }
-  },
+  // Réservations de l'expéditeur connecté
+  getUserReservations: (_expediteurId: string) => fetchList('/api/reservations'),
+  getGPReservations: (gpId: string) => fetchList(`/api/reservations/gp/${gpId}`),
+  getGPPendingReservations: (gpId: string) => fetchList(`/api/reservations/gp/${gpId}/pending`),
+  getGPAcceptedReservations: (gpId: string) => fetchList(`/api/reservations/gp/${gpId}/accepted`),
+  getGPRejectedReservations: (gpId: string) => fetchList(`/api/reservations/gp/${gpId}/rejected`),
   
   // Accepter ou refuser une réservation
   updateReservationStatus: async (id: string, data: ReservationStatusUpdate): Promise<Reservation> => {
@@ -195,20 +105,15 @@ export const reservationService = {
     }
   },
   
-  // Supprimer une réservation
-  deleteReservation: async (id: string): Promise<void> => {
-    try {
-      const response = await fetchApi(`/api/reservations/${id}`, {
-        method: 'DELETE'
-      });
-      
-      // Vérifier le format de réponse
-      if (response && typeof response.success !== 'undefined' && !response.success) {
-        throw new Error(response.message || 'Erreur lors de la suppression de la réservation');
-      }
-    } catch (error) {
-      console.error('Error deleting reservation:', error);
-      throw error;
-    }
+  // Suivi d'un colis : récupéré ou remis au destinataire (GP)
+  updateParcelStatus: (id: string, parcelStatus: 'RECUPERE' | 'LIVRE') =>
+    fetchApi(`/api/reservations/${id}/parcel`, { method: 'PUT', body: JSON.stringify({ parcelStatus }) }),
+
+  // Annuler une réservation (l'API ne supprime pas, elle change le statut)
+  cancelReservation: async (id: string): Promise<void> => {
+    await fetchApi(`/api/reservations/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: 'ANNULE' })
+    });
   }
 };

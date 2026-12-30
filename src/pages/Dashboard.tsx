@@ -4,7 +4,7 @@ import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import { Reservation, GP } from '@/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Users, Clock, Package, ArrowUp, Trash2, Check, X } from 'lucide-react';
+import { Loader2, Plus, Users, Clock, Package, ArrowUp, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,22 +35,11 @@ import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import ReservationCard from '@/components/reservations/ReservationCard';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { eventService } from '@/api/eventService';
 import { reservationService } from '@/api/reservationService';
 
 const DashboardPage = () => {
-  const { user } = useAuth();
+  const { user, latestNotificationId } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -61,6 +50,7 @@ const DashboardPage = () => {
   
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
+    lieuDepart: 'Dakar',
     destination: '',
     departureDate: undefined as Date | undefined,
     arrivalDate: undefined as Date | undefined,
@@ -69,6 +59,8 @@ const DashboardPage = () => {
     description: ''
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refresh = () => setRefreshKey(k => k + 1);
   const [activeTab, setActiveTab] = useState("pending");
   
   if (!user) {
@@ -81,8 +73,6 @@ const DashboardPage = () => {
   
   useEffect(() => {
     const fetchData = async () => {
-      setLoading(true);
-      
       try {
         if (!user || !user.id) {
           console.error('User ID is undefined, cannot fetch data');
@@ -96,9 +86,11 @@ const DashboardPage = () => {
           
           if (Array.isArray(events)) {
             const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            // Un voyage en transit reste affiché jusqu'à ce qu'il soit marqué arrivé
             const userActiveEvents = events.filter(event => 
               event && 
-              new Date(event.arrivalDate) >= now
+              (event.tripStatus === 'EN_TRANSIT' || new Date(event.arrivalDate) >= now)
             );
             
             console.log('Filtered active events:', userActiveEvents);
@@ -173,7 +165,7 @@ const DashboardPage = () => {
     if (user) {
       fetchData();
     }
-  }, [user, toast]);
+  }, [user, toast, latestNotificationId, refreshKey]);
   
   const handleAcceptReservation = async (id: string) => {
     try {
@@ -223,60 +215,32 @@ const DashboardPage = () => {
     }
   };
   
-  const handleSetPending = async (id: string, currentStatus: 'ACCEPTE' | 'REFUSE') => {
+  const handleCancelReservation = async (id: string) => {
     try {
-      await reservationService.updateReservationStatus(id, { status: 'EN_ATTENTE' });
-      
-      if (currentStatus === 'ACCEPTE') {
-        const reservation = acceptedReservations.find(r => r.id === id);
-        if (reservation) {
-          setAcceptedReservations(prev => prev.filter(r => r.id !== id));
-          setPendingReservations(prev => [...prev, {...reservation, status: 'EN_ATTENTE' as const}]);
-        }
-      } else {
-        const reservation = rejectedReservations.find(r => r.id === id);
-        if (reservation) {
-          setRejectedReservations(prev => prev.filter(r => r.id !== id));
-          setPendingReservations(prev => [...prev, {...reservation, status: 'EN_ATTENTE' as const}]);
-        }
-      }
-      
-      toast({
-        title: "Statut modifié",
-        description: "La réservation est maintenant en attente de décision"
-      });
+      await reservationService.cancelReservation(id);
+      setAcceptedReservations(prev => prev.filter(r => r.id !== id));
+      toast({ title: "Réservation annulée", description: "Les kilos sont de nouveau disponibles" });
     } catch (error) {
-      console.error('Error setting reservation to pending:', error);
-      toast({
-        title: "Erreur",
-        description: "Impossible de modifier le statut de la réservation",
-        variant: "destructive"
-      });
+      console.error('Error cancelling reservation:', error);
+      toast({ title: "Erreur", description: "Impossible d'annuler la réservation", variant: "destructive" });
     }
   };
   
-  const handleDeleteReservation = async (id: string, status: 'EN_ATTENTE' | 'ACCEPTE' | 'REFUSE') => {
+  const handleTripStatus = async (id: string, next: 'EN_TRANSIT' | 'ARRIVE') => {
+    const question = next === 'EN_TRANSIT'
+      ? 'Confirmer le départ ? Les demandes sans réponse seront refusées.'
+      : "Confirmer l'arrivée ?";
+    if (!window.confirm(question)) return;
     try {
-      await reservationService.deleteReservation(id);
-      
-      if (status === 'EN_ATTENTE') {
-        setPendingReservations(prev => prev.filter(r => r.id !== id));
-      } else if (status === 'ACCEPTE') {
-        setAcceptedReservations(prev => prev.filter(r => r.id !== id));
-      } else if (status === 'REFUSE') {
-        setRejectedReservations(prev => prev.filter(r => r.id !== id));
-      }
-      
-      toast({
-        title: "Réservation supprimée",
-        description: "La réservation a été supprimée avec succès"
-      });
+      await eventService.updateTripStatus(id, next);
+      toast({ title: 'Voyage mis à jour', description: 'Les expéditeurs sont notifiés' });
+      refresh();
     } catch (error) {
-      console.error('Error deleting reservation:', error);
+      console.error('Error updating trip status:', error);
       toast({
-        title: "Erreur",
-        description: "Impossible de supprimer la réservation",
-        variant: "destructive"
+        title: 'Erreur',
+        description: error instanceof Error ? error.message : 'Impossible de mettre à jour le voyage',
+        variant: 'destructive'
       });
     }
   };
@@ -292,6 +256,7 @@ const DashboardPage = () => {
     e.preventDefault();
     
     if (
+      !formData.lieuDepart ||
       !formData.destination ||
       !formData.departureDate ||
       !formData.arrivalDate ||
@@ -332,14 +297,12 @@ const DashboardPage = () => {
       }
       
       const eventRequestData = {
+        lieuDepart: formData.lieuDepart,
         destination: formData.destination,
-        departureDate: formData.departureDate.toISOString(),
-        arrivalDate: formData.arrivalDate.toISOString(),
+        departureDate: format(formData.departureDate, "yyyy-MM-dd'T'HH:mm:ss"),
+        arrivalDate: format(formData.arrivalDate, "yyyy-MM-dd'T'HH:mm:ss"),
         pricePerKg: Number(formData.pricePerKg),
         totalKg: Number(formData.availableKg),
-        availableKg: Number(formData.availableKg),
-        gpId: user.id,
-        gpName: user.name,
         description: formData.description
       };
       
@@ -356,6 +319,7 @@ const DashboardPage = () => {
       });
       
       setFormData({
+        lieuDepart: 'Dakar',
         destination: '',
         departureDate: undefined,
         arrivalDate: undefined,
@@ -384,9 +348,9 @@ const DashboardPage = () => {
   return (
     <PageLayout>
       <div className="container mx-auto px-4">
-        <div className="flex flex-col md:flex-row items-center justify-between mb-8">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold">Tableau de bord GP</h1>
+            <h1 className="text-2xl md:text-3xl font-bold">Tableau de bord GP</h1>
             <p className="text-muted-foreground">
               Gérez vos voyages et demandes de réservation
             </p>
@@ -394,12 +358,12 @@ const DashboardPage = () => {
           
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="mt-4 md:mt-0">
+              <Button className="mt-4 w-full md:mt-0 md:w-auto">
                 <Plus className="mr-2 h-4 w-4" />
                 Ajouter un voyage
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[525px] w-[95%] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="sm:max-w-[525px] w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto rounded-lg p-4 sm:p-6">
               <DialogHeader>
                 <DialogTitle>Ajouter un nouveau voyage</DialogTitle>
                 <DialogDescription>
@@ -408,6 +372,17 @@ const DashboardPage = () => {
               </DialogHeader>
               
               <form onSubmit={handleCreateTrip} className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="lieuDepart">Lieu de départ</Label>
+                  <Input
+                    id="lieuDepart"
+                    name="lieuDepart"
+                    value={formData.lieuDepart}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+                
                 <div className="space-y-2">
                   <Label htmlFor="destination">Destination</Label>
                   <Input
@@ -489,6 +464,7 @@ const DashboardPage = () => {
                       id="pricePerKg"
                       name="pricePerKg"
                       type="number"
+                      inputMode="decimal"
                       min="1"
                       placeholder="ex: 20"
                       value={formData.pricePerKg}
@@ -503,6 +479,7 @@ const DashboardPage = () => {
                       id="availableKg"
                       name="availableKg"
                       type="number"
+                      inputMode="decimal"
                       min="1"
                       placeholder="ex: 10"
                       value={formData.availableKg}
@@ -549,7 +526,7 @@ const DashboardPage = () => {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-8">
               <StatsCard
                 title="Réservations en attente"
                 value={pendingReservations.length.toString()}
@@ -585,7 +562,7 @@ const DashboardPage = () => {
               {activeTrips.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {activeTrips.map(trip => (
-                    <TripCard key={trip.id} trip={trip} />
+                    <TripCard key={trip.id} trip={trip} onStatusChange={handleTripStatus} />
                   ))}
                 </div>
               ) : (
@@ -611,7 +588,7 @@ const DashboardPage = () => {
               onValueChange={setActiveTab}
               className="mb-8"
             >
-              <TabsList className="mb-6">
+              <TabsList className="mb-6 grid w-full grid-cols-3 sm:inline-grid sm:w-auto">
                 <TabsTrigger value="pending" className="relative">
                   En attente
                   {pendingReservations.length > 0 && (
@@ -633,33 +610,6 @@ const DashboardPage = () => {
                         onAccept={() => handleAcceptReservation(reservation.id)}
                         onReject={() => handleRejectReservation(reservation.id)}
                       />
-                      <div className="absolute top-4 right-4">
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Cette action est irréversible. La réservation sera définitivement supprimée
-                                de votre tableau de bord.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Annuler</AlertDialogCancel>
-                              <AlertDialogAction 
-                                onClick={() => handleDeleteReservation(reservation.id, 'EN_ATTENTE')} 
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                                Supprimer
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
                     </div>
                   ))
                 ) : (
@@ -675,52 +625,16 @@ const DashboardPage = () => {
                 {acceptedReservations.length > 0 ? (
                   acceptedReservations.map(reservation => (
                     <div key={reservation.id} className="relative">
-                      <ReservationCard reservation={reservation} />
-                      <div className="absolute top-4 right-4 flex gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-8 w-8 bg-orange-50 hover:bg-orange-100 text-orange-500"
-                          onClick={() => handleSetPending(reservation.id, 'ACCEPTE')}
-                          title="Mettre en attente"
-                        >
-                          <Clock className="h-4 w-4" />
+                      <ReservationCard reservation={reservation} onParcelChange={refresh} />
+                      {reservation.status === 'ACCEPTE' &&
+                        (reservation.parcelStatus || 'EN_ATTENTE_RECUPERATION') === 'EN_ATTENTE_RECUPERATION' && (
+                      <div className="mt-2 flex justify-end">
+                        <Button variant="outline" size="sm" onClick={() => handleCancelReservation(reservation.id)}>
+                          <X className="mr-2 h-4 w-4" />
+                          Annuler la réservation
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-8 w-8 bg-red-50 hover:bg-red-100 text-red-500"
-                          onClick={() => handleRejectReservation(reservation.id)}
-                          title="Refuser"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Cette action est irréversible. La réservation sera définitivement supprimée
-                                de votre tableau de bord.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Annuler</AlertDialogCancel>
-                              <AlertDialogAction 
-                                onClick={() => handleDeleteReservation(reservation.id, 'ACCEPTE')} 
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                                Supprimer
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
                       </div>
+                      )}
                     </div>
                   ))
                 ) : (
@@ -737,51 +651,6 @@ const DashboardPage = () => {
                   rejectedReservations.map(reservation => (
                     <div key={reservation.id} className="relative">
                       <ReservationCard reservation={reservation} />
-                      <div className="absolute top-4 right-4 flex gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-8 w-8 bg-orange-50 hover:bg-orange-100 text-orange-500"
-                          onClick={() => handleSetPending(reservation.id, 'REFUSE')}
-                          title="Mettre en attente"
-                        >
-                          <Clock className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="icon" 
-                          className="h-8 w-8 bg-green-50 hover:bg-green-100 text-green-500"
-                          onClick={() => handleAcceptReservation(reservation.id)}
-                          title="Accepter"
-                        >
-                          <Check className="h-4 w-4" />
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Supprimer cette réservation ?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Cette action est irréversible. La réservation sera définitivement supprimée
-                                de votre tableau de bord.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Annuler</AlertDialogCancel>
-                              <AlertDialogAction 
-                                onClick={() => handleDeleteReservation(reservation.id, 'REFUSE')} 
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                                Supprimer
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
                     </div>
                   ))
                 ) : (
@@ -810,8 +679,8 @@ interface StatsCardProps {
 
 const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, description, color }) => (
   <Card className="glass">
-    <CardHeader className="pb-2">
-      <div className="flex justify-between items-center">
+    <CardHeader className="p-4 pb-2 md:p-6 md:pb-2">
+      <div className="flex justify-between items-center gap-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
         </CardTitle>
@@ -820,7 +689,7 @@ const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, description, 
         </div>
       </div>
     </CardHeader>
-    <CardContent>
+    <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
       <div className="text-2xl font-bold">{value}</div>
       <CardDescription>{description}</CardDescription>
     </CardContent>
@@ -829,14 +698,15 @@ const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, description, 
 
 interface TripCardProps {
   trip: GP;
+  onStatusChange: (id: string, next: 'EN_TRANSIT' | 'ARRIVE') => void;
 }
 
-const TripCard: React.FC<TripCardProps> = ({ trip }) => (
+const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange }) => (
   <Card className="glass">
     <CardHeader className="pb-2">
       <div className="flex justify-between items-center">
-        <CardTitle>{trip.destination}</CardTitle>
-        <div className="text-sm font-medium text-white px-3 py-1 rounded-full bg-primary">
+        <CardTitle className="min-w-0 break-words">{trip.destination}</CardTitle>
+        <div className="shrink-0 text-sm font-medium text-white px-3 py-1 rounded-full bg-primary">
           {trip.pricePerKg}€/kg
         </div>
       </div>
@@ -856,6 +726,17 @@ const TripCard: React.FC<TripCardProps> = ({ trip }) => (
           <p className="text-sm text-muted-foreground mt-2 border-t border-gray-100 pt-2">
             {trip.description}
           </p>
+        )}
+        {trip.tripStatus === 'ARRIVE' ? (
+          <p className="pt-2 text-center text-sm font-medium text-green-700">Arrivé à destination</p>
+        ) : (
+          <Button
+            className="w-full mt-2"
+            variant={trip.tripStatus ? 'default' : 'outline'}
+            onClick={() => onStatusChange(trip.id, trip.tripStatus ? 'ARRIVE' : 'EN_TRANSIT')}
+          >
+            {trip.tripStatus ? 'Marquer arrivé' : 'Marquer en transit'}
+          </Button>
         )}
       </div>
     </CardContent>
