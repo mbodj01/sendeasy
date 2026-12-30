@@ -52,10 +52,7 @@ const Navbar = () => {
           to="/" 
           className="text-xl md:text-2xl font-bold text-primary flex items-center"
         >
-          <span className="inline-block mr-2 bg-primary text-white w-8 h-8 rounded-md flex items-center justify-center">
-            GP
-          </span>
-          <span className="hidden sm:inline">SamaGP</span>
+          <img src="/samagp-logo.svg" alt="SamaGP" className="h-10 md:h-12 w-auto" />
         </Link>
 
         <div className="hidden md:flex items-center space-x-8">

@@ -1,6 +1,8 @@
 
 // Configuration de l'API
-export const API_BASE_URL = 'http://localhost:8080';
+// Vide : le front appelle sa propre adresse, et Vite relaie /api vers le backend
+// (fonctionne sur ordinateur, sur téléphone et à travers un tunnel)
+export const API_BASE_URL = '';
 
 // Fonction utilitaire pour les appels API
 export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {

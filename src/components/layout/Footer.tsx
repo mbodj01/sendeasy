@@ -12,10 +12,7 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
             <Link to="/" className="text-xl font-bold text-primary flex items-center mb-4">
-              <span className="inline-block mr-2 bg-primary text-white w-8 h-8 rounded-md flex items-center justify-center">
-                GP
-              </span>
-              <span>SamaGP</span>
+              <img src="/samagp-logo.svg" alt="SamaGP" className="h-12 w-auto" />
             </Link>
             <p className="text-muted-foreground text-sm mt-4">
               La solution simple et efficace pour vos envois de colis internationaux.

@@ -96,9 +96,7 @@ const HomePage = () => {
                   <div className="flex flex-col h-full">
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-2">
-                        <div className="bg-primary text-white w-10 h-10 rounded-md flex items-center justify-center">
-                          SG
-                        </div>
+                        <img src="/samagp-icone.svg" alt="" className="w-10 h-10" />
                         <span className="font-medium">SamaGP</span>
                       </div>
                       <div className="text-sm font-medium text-primary px-3 py-1 rounded-full bg-primary/10">
