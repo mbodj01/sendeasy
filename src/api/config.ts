@@ -1,8 +1,8 @@
 
 // Configuration de l'API
-// Vide : le front appelle sa propre adresse, et Vite relaie /api vers le backend
+// En ligne : VITE_API_URL = adresse de l'API. En local (vide), Vite relaie /api
 // (fonctionne sur ordinateur, sur téléphone et à travers un tunnel)
-export const API_BASE_URL = '';
+export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
 
 // Fonction utilitaire pour les appels API
 export const fetchApi = async (endpoint: string, options: RequestInit = {}) => {
