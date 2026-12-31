@@ -1,11 +1,7 @@
 
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useToast } from '@/hooks/use-toast';
 import {
   Select,
   SelectContent,
@@ -13,6 +9,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 type UserRole = 'GP' | 'EXPEDITEUR';
 
@@ -227,7 +227,7 @@ const RegisterForm = () => {
               <SelectValue placeholder="Sélectionnez votre type de compte" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="GP">Grand Public (GP)</SelectItem>
+              <SelectItem value="GP">GP</SelectItem>
               <SelectItem value="EXPEDITEUR">Expéditeur</SelectItem>
             </SelectContent>
           </Select>
