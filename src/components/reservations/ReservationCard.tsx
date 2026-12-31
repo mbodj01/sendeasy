@@ -19,6 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { reservationService } from '@/api/reservationService';
 import ParcelTracking from './ParcelTracking';
+import { formatPrice } from '@/lib/money';
 
 interface ReservationCardProps {
   reservation: Reservation;
@@ -199,12 +200,12 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
           
           <div className="flex items-center text-sm text-muted-foreground">
             <Map className="mr-2 h-4 w-4 shrink-0" />
-            <span>Destination: {reservation.destination}</span>
+            <span>{reservation.lieuDepart || 'Dakar'} → {reservation.destination}</span>
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">
             <Package className="mr-2 h-4 w-4 shrink-0" />
-            <span>{reservation.kgReserved} kg réservés • {reservation.totalPrice}€ total</span>
+            <span>{reservation.kgReserved} kg réservés • {formatPrice(reservation.totalPrice, reservation.currency)} au total</span>
           </div>
           
           <div className="flex items-center text-sm text-muted-foreground">

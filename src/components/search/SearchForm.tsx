@@ -161,7 +161,7 @@ const SearchForm: React.FC<SearchFormProps> = ({ onSearch }) => {
               </div>
               <div className="space-y-2">
                 <label htmlFor="maxPrice" className="text-sm font-medium">
-                  Prix maximum par kg (€)
+                  Prix maximum par kg (FCFA)
                 </label>
                 <Input
                   id="maxPrice"

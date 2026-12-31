@@ -35,6 +35,8 @@ const withTripDetails = async (items: any[]): Promise<Reservation[]> => {
       destination: r.eventDestination,
       departureDate: trip?.departureDate,
       arrivalDate: trip?.arrivalDate,
+      lieuDepart: trip?.lieuDepart,
+      currency: trip?.currency,
       totalPrice: (trip?.pricePerKg ?? 0) * r.kgReserved,
       user: { name: r.expediteurName, email: '', phone: '' },
       gpUser: { name: r.gpName, email: '', phone: '' },

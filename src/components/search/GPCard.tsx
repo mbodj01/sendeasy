@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { GP } from '@/types';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { formatEquivalent, formatPrice } from '@/lib/money';
 
 interface GPCardProps {
   gp: GP;
@@ -18,12 +19,12 @@ const GPCard: React.FC<GPCardProps> = ({ gp }) => {
   return (
     <div className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow duration-300 glass">
       <div className="p-6">
-        <div className="flex justify-between items-start mb-4">
+        <div className="flex justify-between items-start gap-2 mb-4">
           <h3 className="text-lg font-semibold text-foreground">
-            Destination: {gp.destination}
+            {gp.lieuDepart || 'Dakar'} → {gp.destination}
           </h3>
-          <div className="text-sm font-medium text-white px-3 py-1 rounded-full bg-primary">
-            {gp.pricePerKg}€/kg
+          <div className="shrink-0 text-sm font-medium text-white px-3 py-1 rounded-full bg-primary">
+            {formatPrice(gp.pricePerKg, gp.currency)}/kg
           </div>
         </div>
 
@@ -65,7 +66,8 @@ const GPCard: React.FC<GPCardProps> = ({ gp }) => {
         <div className="flex justify-between items-center">
           <div>
             <p className="text-sm font-medium">
-              Prix total pour 1kg: <span className="text-primary font-semibold">{gp.pricePerKg}€</span>
+              1 kg : <span className="text-primary font-semibold">{formatPrice(gp.pricePerKg, gp.currency)}</span>
+              <span className="block text-xs font-normal text-muted-foreground">{formatEquivalent(gp.pricePerKg, gp.currency)}</span>
             </p>
           </div>
           {user && user.role === 'EXPEDITEUR' ? (

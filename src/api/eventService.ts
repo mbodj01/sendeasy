@@ -9,6 +9,7 @@ export interface EventRequest {
   departureDate: string; // Format ISO
   arrivalDate: string; // Format ISO
   pricePerKg: number;
+  currency: 'XOF' | 'EUR';
   totalKg: number;
   description?: string;
 }

@@ -18,6 +18,7 @@ export interface GP {
   departureDate: Date;
   arrivalDate: Date;
   pricePerKg: number;
+  currency?: 'XOF' | 'EUR';
   availableKg: number;
   totalKg: number;
   description?: string;
@@ -50,6 +51,8 @@ export interface Reservation {
   departureDate: Date;
   arrivalDate: Date;
   totalPrice: number;
+  currency?: 'XOF' | 'EUR';
+  lieuDepart?: string;
 }
 
 export interface User {

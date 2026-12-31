@@ -1,4 +1,5 @@
 
+import { formatEquivalent, formatPrice } from '@/lib/money';
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Navigate, Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
@@ -130,9 +131,9 @@ const ReservationPage = () => {
               <div className="md:col-span-2">
                 <div className="bg-white rounded-xl shadow-sm p-6 glass">
                   <div className="flex justify-between items-start mb-6">
-                    <h2 className="text-xl font-semibold">Destination: {gp.destination}</h2>
+                    <h2 className="text-xl font-semibold">{gp.lieuDepart || 'Dakar'} → {gp.destination}</h2>
                     <div className="text-sm font-medium text-white px-3 py-1 rounded-full bg-primary">
-                      {gp.pricePerKg}€/kg
+                      {formatPrice(gp.pricePerKg, gp.currency)}/kg
                     </div>
                   </div>
                   
@@ -152,8 +153,8 @@ const ReservationPage = () => {
                     <div className="flex items-center">
                       <Map className="mr-3 h-5 w-5 text-muted-foreground" />
                       <div>
-                        <p className="text-sm font-medium">Destination</p>
-                        <p className="text-sm text-muted-foreground">{gp.destination}</p>
+                        <p className="text-sm font-medium">Lieu de départ</p>
+                        <p className="text-sm text-muted-foreground">{gp.lieuDepart || 'Dakar'}</p>
                       </div>
                     </div>
                     
@@ -191,7 +192,7 @@ const ReservationPage = () => {
                   <div className="space-y-3 mb-6">
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-muted-foreground">Prix par kg</span>
-                      <span className="font-medium">{gp.pricePerKg}€</span>
+                      <span className="font-medium">{formatPrice(gp.pricePerKg, gp.currency)}</span>
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-sm text-muted-foreground">Disponible</span>
@@ -199,7 +200,10 @@ const ReservationPage = () => {
                     </div>
                     <div className="flex justify-between items-center pt-2 border-t border-gray-100">
                       <span className="text-sm font-medium">Total pour 1kg</span>
-                      <span className="font-semibold text-primary">{gp.pricePerKg}€</span>
+                      <span className="font-semibold text-primary text-right">
+                        {formatPrice(gp.pricePerKg, gp.currency)}
+                        <span className="block text-xs font-normal text-muted-foreground">{formatEquivalent(gp.pricePerKg, gp.currency)}</span>
+                      </span>
                     </div>
                   </div>
                 </div>

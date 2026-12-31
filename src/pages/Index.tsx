@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
@@ -92,7 +94,7 @@ const HomePage = () => {
               <div className="relative w-full max-w-lg mx-auto">
                 <div className="absolute -top-4 -right-4 w-72 h-72 bg-primary/10 rounded-full filter blur-3xl opacity-70" />
                 <div className="absolute -bottom-8 -left-8 w-72 h-72 bg-primary/10 rounded-full filter blur-3xl opacity-70" />
-                <div className="w-full aspect-square relative bg-white rounded-2xl shadow-xl p-6 z-10 glass">
+                <div className="w-full sm:aspect-square relative bg-white rounded-2xl shadow-xl p-6 z-10 glass">
                   <div className="flex flex-col h-full">
                     <div className="flex items-center justify-between mb-6">
                       <div className="flex items-center gap-2">
@@ -106,14 +108,14 @@ const HomePage = () => {
                     <div className="border-b border-gray-100 pb-4">
                       <h3 className="text-lg font-semibold mb-1">Paris → Abidjan</h3>
                       <p className="text-sm text-muted-foreground">
-                        Départ le 15 mai 2023
+                        Départ le {format(new Date(), 'd MMMM yyyy', { locale: fr })}
                       </p>
                     </div>
                     <div className="py-4 border-b border-gray-100">
                       <div className="grid grid-cols-3 gap-4">
                         <div>
                           <p className="text-xs text-muted-foreground mb-1">Prix/kg</p>
-                          <p className="font-medium">25€</p>
+                          <p className="font-medium">5 000 F</p>
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground mb-1">Disponible</p>
@@ -121,7 +123,7 @@ const HomePage = () => {
                         </div>
                         <div>
                           <p className="text-xs text-muted-foreground mb-1">Date</p>
-                          <p className="font-medium">15 Mai</p>
+                          <p className="font-medium">{format(new Date(), 'd MMM', { locale: fr })}</p>
                         </div>
                       </div>
                     </div>

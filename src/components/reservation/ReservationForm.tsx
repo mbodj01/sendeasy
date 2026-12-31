@@ -1,4 +1,5 @@
 
+import { formatEquivalent, formatPrice } from '@/lib/money';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
@@ -112,7 +113,7 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
           <span className="text-sm text-muted-foreground">{gp.availableKg} kg</span>
         </div>
         <p className="text-sm text-muted-foreground">
-          Coût total: <span className="font-medium text-primary">{kgReserved * gp.pricePerKg}€</span> ({kgReserved} kg × {gp.pricePerKg}€/kg)
+          Coût total: <span className="font-medium text-primary">{formatPrice(kgReserved * gp.pricePerKg, gp.currency)}</span> ({kgReserved} kg × {formatPrice(gp.pricePerKg, gp.currency)}/kg, {formatEquivalent(kgReserved * gp.pricePerKg, gp.currency)})
         </p>
       </div>
       

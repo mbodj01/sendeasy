@@ -20,17 +20,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
-import { Calendar } from '@/components/ui/calendar';
+import { DateField } from '@/components/ui/date-field';
+import { formatFcfa, formatPrice, toFcfa, Currency } from '@/lib/money';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
@@ -55,6 +51,7 @@ const DashboardPage = () => {
     departureDate: undefined as Date | undefined,
     arrivalDate: undefined as Date | undefined,
     pricePerKg: '',
+    currency: 'XOF' as Currency,
     availableKg: '',
     description: ''
   });
@@ -302,6 +299,7 @@ const DashboardPage = () => {
         departureDate: format(formData.departureDate, "yyyy-MM-dd'T'HH:mm:ss"),
         arrivalDate: format(formData.arrivalDate, "yyyy-MM-dd'T'HH:mm:ss"),
         pricePerKg: Number(formData.pricePerKg),
+        currency: formData.currency,
         totalKg: Number(formData.availableKg),
         description: formData.description
       };
@@ -324,6 +322,7 @@ const DashboardPage = () => {
         departureDate: undefined,
         arrivalDate: undefined,
         pricePerKg: '',
+        currency: formData.currency,
         availableKg: '',
         description: ''
       });
@@ -343,7 +342,7 @@ const DashboardPage = () => {
   };
   
   const totalKg = acceptedReservations.reduce((sum, r) => sum + r.kgReserved, 0);
-  const totalEarnings = acceptedReservations.reduce((sum, r) => sum + r.totalPrice, 0);
+  const totalEarnings = acceptedReservations.reduce((sum, r) => sum + toFcfa(r.totalPrice, r.currency), 0);
   
   return (
     <PageLayout>
@@ -398,79 +397,48 @@ const DashboardPage = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Date de départ</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !formData.departureDate && "text-muted-foreground"
-                          )}
-                        >
-                          {formData.departureDate ? (
-                            format(formData.departureDate, "PPP", { locale: fr })
-                          ) : (
-                            "Sélectionnez une date"
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={formData.departureDate}
-                          onSelect={(date) => setFormData(prev => ({ ...prev, departureDate: date }))}
-                          initialFocus
-                          fromDate={new Date()}
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <DateField
+                      value={formData.departureDate}
+                      onChange={(date) => setFormData(prev => ({ ...prev, departureDate: date }))}
+                      fromDate={new Date()}
+                    />
                   </div>
                   
                   <div className="space-y-2">
                     <Label>Date d'arrivée</Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !formData.arrivalDate && "text-muted-foreground"
-                          )}
-                        >
-                          {formData.arrivalDate ? (
-                            format(formData.arrivalDate, "PPP", { locale: fr })
-                          ) : (
-                            "Sélectionnez une date"
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={formData.arrivalDate}
-                          onSelect={(date) => setFormData(prev => ({ ...prev, arrivalDate: date }))}
-                          initialFocus
-                          fromDate={formData.departureDate || new Date()}
-                        />
-                      </PopoverContent>
-                    </Popover>
+                    <DateField
+                      value={formData.arrivalDate}
+                      onChange={(date) => setFormData(prev => ({ ...prev, arrivalDate: date }))}
+                      fromDate={formData.departureDate || new Date()}
+                    />
                   </div>
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="pricePerKg">Prix par kg (€)</Label>
+                    <Label htmlFor="pricePerKg">Prix par kg</Label>
+                    <div className="flex gap-2">
                     <Input
                       id="pricePerKg"
                       name="pricePerKg"
                       type="number"
                       inputMode="decimal"
                       min="1"
-                      placeholder="ex: 20"
+                      placeholder={formData.currency === 'XOF' ? 'ex: 5000' : 'ex: 8'}
                       value={formData.pricePerKg}
                       onChange={handleInputChange}
                       required
                     />
+                    <select
+                      aria-label="Monnaie"
+                      className="h-10 shrink-0 rounded-md border border-input bg-background px-2 text-base md:text-sm"
+                      value={formData.currency}
+                      onChange={(e) => setFormData(prev => ({ ...prev, currency: e.target.value as Currency }))}
+                    >
+                      <option value="XOF">FCFA</option>
+                      <option value="EUR">€</option>
+                    </select>
+                    </div>
                   </div>
                   
                   <div className="space-y-2">
@@ -550,7 +518,7 @@ const DashboardPage = () => {
               />
               <StatsCard
                 title="Revenus"
-                value={`${totalEarnings} €`}
+                value={formatFcfa(totalEarnings)}
                 icon={<ArrowUp className="h-4 w-4 text-emerald-600" />}
                 description="Total des réservations acceptées"
                 color="bg-emerald-50"
@@ -707,10 +675,11 @@ const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange }) => (
       <div className="flex justify-between items-center">
         <CardTitle className="min-w-0 break-words">{trip.destination}</CardTitle>
         <div className="shrink-0 text-sm font-medium text-white px-3 py-1 rounded-full bg-primary">
-          {trip.pricePerKg}€/kg
+          {formatPrice(trip.pricePerKg, trip.currency)}/kg
         </div>
       </div>
       <CardDescription>
+        <span className="block font-medium text-foreground">{trip.lieuDepart || 'Dakar'} → {trip.destination}</span>
         {format(new Date(trip.departureDate), 'PPP', { locale: fr })}
         {' → '}
         {format(new Date(trip.arrivalDate), 'PPP', { locale: fr })}

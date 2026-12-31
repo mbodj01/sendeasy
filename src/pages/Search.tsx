@@ -1,4 +1,5 @@
 
+import { toFcfa } from '@/lib/money';
 import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageLayout from '@/components/layout/PageLayout';
@@ -78,7 +79,7 @@ const SearchPage = () => {
       
       if (filters.maxPricePerKg !== undefined) {
         filteredEvents = filteredEvents.filter(event => 
-          event.pricePerKg <= (filters.maxPricePerKg as number)
+          toFcfa(event.pricePerKg, event.currency) <= (filters.maxPricePerKg as number)
         );
       }
       
