@@ -19,6 +19,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { reservationService } from '@/api/reservationService';
 import ParcelTracking from './ParcelTracking';
+import SenderContact from './SenderContact';
 import { formatPrice } from '@/lib/money';
 
 interface ReservationCardProps {
@@ -224,6 +225,18 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
             <span>Réservé le {formatDate(reservation.createdAt)}</span>
           </div>
         </div>
+        
+        {isGP && reservation.expediteurPhone ? (
+          <SenderContact
+            name={reservation.user?.name}
+            phone={reservation.expediteurPhone}
+            address={reservation.adresseRecuperation}
+          />
+        ) : reservation.adresseRecuperation && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Récupération : {reservation.adresseRecuperation}
+          </p>
+        )}
         
         {reservation.nomReceveur && (
           <p className="mt-3 text-sm text-muted-foreground">

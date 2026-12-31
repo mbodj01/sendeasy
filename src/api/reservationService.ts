@@ -10,6 +10,7 @@ export interface ReservationRequest {
   nomReceveur: string;
   numeroReceveur: string;
   adresseReceveur: string;
+  adresseRecuperation: string;
 }
 
 // Interface pour mettre à jour le statut d'une réservation

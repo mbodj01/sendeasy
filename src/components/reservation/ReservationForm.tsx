@@ -22,6 +22,7 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
   const [kgReserved, setKgReserved] = useState<number>(1);
   const [description, setDescription] = useState<string>('');
   const [receiver, setReceiver] = useState({ nomReceveur: '', numeroReceveur: '', adresseReceveur: '' });
+  const [adresseRecuperation, setAdresseRecuperation] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -67,6 +68,15 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
       return;
     }
     
+    if (!adresseRecuperation.trim()) {
+      toast({
+        title: "Erreur",
+        description: "Veuillez indiquer où récupérer le colis",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
@@ -75,7 +85,8 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
         eventId: gp.id,
         kgReserved,
         description,
-        ...receiver
+        ...receiver,
+        adresseRecuperation: adresseRecuperation.trim()
       });
       
       toast({
@@ -126,6 +137,20 @@ const ReservationForm: React.FC<ReservationFormProps> = ({ gp, onReservationComp
           placeholder="Décrivez vos bagages (type, dimensions, contenu...)"
           className="min-h-[120px]"
         />
+      </div>
+      
+      <div className="space-y-2">
+        <Label htmlFor="adresseRecuperation">Adresse de récupération du colis</Label>
+        <Input
+          id="adresseRecuperation"
+          value={adresseRecuperation}
+          onChange={(e) => setAdresseRecuperation(e.target.value)}
+          placeholder="Quartier, rue, point de repère"
+          maxLength={200}
+        />
+        <p className="text-sm text-muted-foreground">
+          Si le GP accepte, il verra cette adresse et votre numéro de téléphone.
+        </p>
       </div>
       
       {([

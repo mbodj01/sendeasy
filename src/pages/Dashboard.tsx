@@ -166,12 +166,18 @@ const DashboardPage = () => {
   
   const handleAcceptReservation = async (id: string) => {
     try {
-      await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
+      const accepted = await reservationService.updateReservationStatus(id, { status: 'ACCEPTE' });
       
       const reservation = pendingReservations.find(r => r.id === id);
       if (reservation) {
         setPendingReservations(prev => prev.filter(r => r.id !== id));
-        setAcceptedReservations(prev => [...prev, {...reservation, status: 'ACCEPTE' as const}]);
+        setAcceptedReservations(prev => [...prev, {
+          ...reservation,
+          status: 'ACCEPTE' as const,
+          // Le contact n'est renvoyé par l'API qu'après acceptation
+          expediteurPhone: accepted?.expediteurPhone,
+          adresseRecuperation: accepted?.adresseRecuperation
+        }]);
       }
       
       toast({

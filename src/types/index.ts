@@ -46,6 +46,9 @@ export interface Reservation {
   nomReceveur?: string;
   numeroReceveur?: string;
   adresseReceveur?: string;
+  adresseRecuperation?: string;
+  // Fourni par l'API au GP seulement, une fois la demande acceptée
+  expediteurPhone?: string;
   createdAt: Date;
   destination: string;
   departureDate: Date;
