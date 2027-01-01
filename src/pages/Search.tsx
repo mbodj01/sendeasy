@@ -6,6 +6,7 @@ import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import SearchForm from '@/components/search/SearchForm';
 import GPCard from '@/components/search/GPCard';
+import DestinationAlerts from '@/components/search/DestinationAlerts';
 import { GP } from '@/types';
 import { Loader2 } from 'lucide-react';
 import { eventService } from '@/api/eventService';
@@ -24,7 +25,7 @@ const SearchPage = () => {
     const fetchEvents = async () => {
       setLoading(true);
       try {
-        const events = (await eventService.getEvents()).filter(e => !e.tripStatus);
+        const events = (await eventService.getEvents()).filter(e => !e.tripStatus && !e.cancelled);
         setGps(events);
         setFilteredGps(events);
       } catch (error) {
@@ -55,7 +56,7 @@ const SearchPage = () => {
     
     try {
       // Récupérer les événements filtrés par destination depuis l'API
-      let filteredEvents = (await eventService.getEvents(filters.destination)).filter(e => !e.tripStatus);
+      let filteredEvents = (await eventService.getEvents(filters.destination)).filter(e => !e.tripStatus && !e.cancelled);
       
       // Filtres supplémentaires côté client
       if (filters.date) {
@@ -107,6 +108,7 @@ const SearchPage = () => {
         <div className="max-w-4xl mx-auto mb-8">
           <h1 className="text-3xl font-bold mb-6">Rechercher un GP</h1>
           <SearchForm onSearch={handleSearch} />
+          {user && <DestinationAlerts />}
         </div>
         
         <div className="max-w-4xl mx-auto">

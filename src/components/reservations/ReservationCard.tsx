@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { reservationService } from '@/api/reservationService';
 import ParcelTracking from './ParcelTracking';
 import SenderContact from './SenderContact';
+import ParcelExtras from './ParcelExtras';
 import { formatPrice } from '@/lib/money';
 
 interface ReservationCardProps {
@@ -264,6 +265,14 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
         </div>
         
         {parcelStatus && <ParcelTracking status={parcelStatus} />}
+        
+        {parcelStatus && (
+          <ParcelExtras
+            reservation={reservation}
+            canUpload={isGP && reservation.status === 'ACCEPTE' && !!onParcelChange}
+            onChange={onParcelChange}
+          />
+        )}
         
         {isGP && parcelStatus && onParcelChange && (
           <div className="mt-4 flex items-center justify-between gap-2 text-sm">

@@ -2,6 +2,7 @@
 import React from 'react';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import AppSettings from './AppSettings';
 import { cn } from '@/lib/utils';
 
 interface PageLayoutProps {
@@ -28,7 +29,12 @@ const PageLayout: React.FC<PageLayoutProps> = ({
           className
         )}
       >
-        {children}
+        {fullHeight ? children : (
+          <div className="w-full">
+            <AppSettings />
+            {children}
+          </div>
+        )}
       </main>
       <Footer />
     </div>

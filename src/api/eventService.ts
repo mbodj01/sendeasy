@@ -102,6 +102,11 @@ export const eventService = {
   updateTripStatus: (id: string, tripStatus: 'EN_TRANSIT' | 'ARRIVE') =>
     fetchApi(`/api/events/${id}/status`, { method: 'PUT', body: JSON.stringify({ tripStatus }) }),
 
+  // Modification et annulation : les clients sont prévenus par l'API
+  updateEvent: (id: string, data: EventRequest) =>
+    fetchApi(`/api/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  cancelEvent: (id: string) => fetchApi(`/api/events/${id}/cancel`, { method: 'PUT' }),
+
   // Supprimer un événement
   deleteEvent: async (id: string): Promise<void> => {
     try {

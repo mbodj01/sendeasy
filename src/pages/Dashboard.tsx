@@ -4,7 +4,7 @@ import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import { Reservation, GP } from '@/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Users, Clock, Package, ArrowUp, X, Share2, Copy } from 'lucide-react';
+import { Loader2, Plus, Users, Clock, Package, ArrowUp, X, Share2, Copy, Pencil } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,11 +27,12 @@ import {
 } from "@/components/ui/tabs";
 import { DateField } from '@/components/ui/date-field';
 import { formatFcfa, formatPrice, toFcfa, Currency } from '@/lib/money';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import ReservationCard from '@/components/reservations/ReservationCard';
 import { eventService } from '@/api/eventService';
+import TripHistory from '@/components/dashboard/TripHistory';
 import TodayPanel from '@/components/dashboard/TodayPanel';
 import TripDetailsDialog from '@/components/dashboard/TripDetailsDialog';
 import ManualParcelDialog from '@/components/dashboard/ManualParcelDialog';
@@ -63,6 +64,9 @@ const DashboardPage = () => {
     bagagesAutorises: '',
     bagagesInterdits: ''
   });
+  const [pastTrips, setPastTrips] = useState<GP[]>([]);
+  // Voyage en cours de modification ; null quand on en crée un
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [parcelTripId, setParcelTripId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -95,10 +99,10 @@ const DashboardPage = () => {
             const now = new Date();
             now.setHours(0, 0, 0, 0);
             // Un voyage en transit reste affiché jusqu'à ce qu'il soit marqué arrivé
-            const userActiveEvents = events.filter(event => 
-              event && 
-              (event.tripStatus === 'EN_TRANSIT' || new Date(event.arrivalDate) >= now)
-            );
+            const isActive = (event: GP) => !event.cancelled &&
+              (event.tripStatus === 'EN_TRANSIT' || new Date(event.arrivalDate) >= now);
+            const userActiveEvents = events.filter(event => event && isActive(event));
+            setPastTrips(events.filter(event => event && !isActive(event)));
             
             console.log('Filtered active events:', userActiveEvents);
             setActiveTrips(userActiveEvents);
@@ -251,8 +255,54 @@ const DashboardPage = () => {
     }
   };
   
+  const handleCancelTrip = async (trip: GP) => {
+    if (!window.confirm(`Annuler le voyage vers ${trip.destination} ? Toutes ses réservations seront annulées et les clients prévenus.`)) return;
+    try {
+      await eventService.cancelEvent(trip.id);
+      toast({ title: 'Voyage annulé', description: 'Les clients inscrits sont prévenus' });
+      refresh();
+    } catch (error) {
+      toast({ title: 'Erreur', description: error instanceof Error ? error.message : "Impossible d'annuler le voyage", variant: 'destructive' });
+    }
+  };
+  
+  const handleEdit = (trip: GP) => {
+    setFormData({
+      lieuDepart: trip.lieuDepart || 'Dakar',
+      destination: trip.destination,
+      departureDate: new Date(trip.departureDate),
+      arrivalDate: new Date(trip.arrivalDate),
+      pricePerKg: String(trip.pricePerKg),
+      currency: trip.currency || 'EUR',
+      availableKg: String(trip.totalKg),
+      description: trip.description || '',
+      depotLimite: trip.depotLimite ? parseISO(trip.depotLimite) : undefined,
+      dateRetrait: trip.dateRetrait ? parseISO(trip.dateRetrait) : undefined,
+      bagagesAutorises: trip.bagagesAutorises || '',
+      bagagesInterdits: trip.bagagesInterdits || ''
+    });
+    setEditingId(trip.id);
+    setIsDialogOpen(true);
+  };
+  
+  const emptyForm = () => ({
+    lieuDepart: 'Dakar',
+    destination: '',
+    departureDate: undefined as Date | undefined,
+    arrivalDate: undefined as Date | undefined,
+    pricePerKg: '',
+    currency: formData.currency,
+    availableKg: '',
+    description: '',
+    depotLimite: undefined as Date | undefined,
+    dateRetrait: undefined as Date | undefined,
+    bagagesAutorises: '',
+    bagagesInterdits: ''
+  });
+  
   // Reprend un voyage dans le formulaire ; seules les dates restent à choisir
   const handleDuplicate = (trip: GP) => {
+    setEditingId(null);
     setFormData({
       lieuDepart: trip.lieuDepart || 'Dakar',
       destination: trip.destination,
@@ -366,6 +416,16 @@ const DashboardPage = () => {
       
       console.log('Sending event request data:', eventRequestData);
       
+      if (editingId) {
+        await eventService.updateEvent(editingId, eventRequestData);
+        toast({ title: 'Voyage modifié', description: 'Les clients sont prévenus si les dates, le prix ou le lieu changent' });
+        setFormData(emptyForm());
+        setEditingId(null);
+        setIsDialogOpen(false);
+        refresh();
+        return;
+      }
+      
       const createdEvent = await eventService.createEvent(eventRequestData);
       console.log('Created event:', createdEvent);
       
@@ -419,7 +479,14 @@ const DashboardPage = () => {
             </p>
           </div>
           
-          <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <Dialog open={isDialogOpen} onOpenChange={(open) => {
+            setIsDialogOpen(open);
+            // Fermer une modification ne doit pas pré-remplir le prochain voyage
+            if (!open && editingId) {
+              setEditingId(null);
+              setFormData(emptyForm());
+            }
+          }}>
             <DialogTrigger asChild>
               <Button className="mt-4 w-full md:mt-0 md:w-auto">
                 <Plus className="mr-2 h-4 w-4" />
@@ -428,7 +495,7 @@ const DashboardPage = () => {
             </DialogTrigger>
             <DialogContent className="sm:max-w-[525px] w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto rounded-lg p-4 sm:p-6">
               <DialogHeader>
-                <DialogTitle>Ajouter un nouveau voyage</DialogTitle>
+                <DialogTitle>{editingId ? 'Modifier le voyage' : 'Ajouter un nouveau voyage'}</DialogTitle>
                 <DialogDescription>
                   Renseignez les détails de votre prochain voyage pour recevoir des demandes de colis.
                 </DialogDescription>
@@ -454,6 +521,7 @@ const DashboardPage = () => {
                     placeholder="ex: Abidjan"
                     value={formData.destination}
                     onChange={handleInputChange}
+                    disabled={!!editingId}
                     required
                   />
                 </div>
@@ -574,7 +642,7 @@ const DashboardPage = () => {
                         Création en cours...
                       </>
                     ) : (
-                      'Créer le voyage'
+                      editingId ? 'Enregistrer' : 'Créer le voyage'
                     )}
                   </Button>
                 </DialogFooter>
@@ -643,6 +711,8 @@ const DashboardPage = () => {
                       onDetails={setDetailsId}
                       onAddParcel={setParcelTripId}
                       onDuplicate={handleDuplicate}
+                      onEdit={handleEdit}
+                      onCancel={handleCancelTrip}
                     />
                   ))}
                 </div>
@@ -661,6 +731,8 @@ const DashboardPage = () => {
                 </div>
               )}
             </div>
+            
+            <TripHistory trips={pastTrips} parcels={acceptedReservations} />
             
             <h2 id="gestion" className="text-xl font-semibold mb-4 scroll-mt-20">Gestion des réservations</h2>
             <Tabs 
@@ -797,9 +869,11 @@ interface TripCardProps {
   onDetails: (id: string) => void;
   onAddParcel: (id: string) => void;
   onDuplicate: (trip: GP) => void;
+  onEdit: (trip: GP) => void;
+  onCancel: (trip: GP) => void;
 }
 
-const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange, onDetails, onAddParcel, onDuplicate }) => (
+const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange, onDetails, onAddParcel, onDuplicate, onEdit, onCancel }) => (
   <Card className="glass">
     <CardHeader className="pb-2">
       <div className="flex justify-between items-center">
@@ -844,6 +918,16 @@ const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange, onDetails, on
             <Copy className="mr-2 h-4 w-4" />Dupliquer
           </Button>
         </div>
+        {!trip.tripStatus && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" onClick={() => onEdit(trip)}>
+              <Pencil className="mr-2 h-4 w-4" />Modifier
+            </Button>
+            <Button variant="outline" size="sm" className="text-destructive" onClick={() => onCancel(trip)}>
+              <X className="mr-2 h-4 w-4" />Annuler
+            </Button>
+          </div>
+        )}
         {trip.tripStatus === 'ARRIVE' ? (
           <p className="pt-2 text-center text-sm font-medium text-green-700">Arrivé à destination</p>
         ) : (

@@ -13,7 +13,7 @@ import { longDate } from '@/lib/share';
 
 interface Overview {
   users: { id: string; name: string; email: string; phone?: string; role: string; active: boolean; createdAt: string }[];
-  trips: { id: string; gpName: string; lieuDepart: string; destination: string; departureDate: string; totalKg: number; availableKg: number; tripStatus?: string | null }[];
+  trips: { id: string; gpName: string; lieuDepart: string; destination: string; departureDate: string; totalKg: number; availableKg: number; tripStatus?: string | null; cancelled?: boolean }[];
   reservations: { id: string; destination: string; gpName: string; senderName: string; kg: number; amount: number; currency: Currency; status: string; manual: boolean; createdAt: string }[];
 }
 
@@ -63,7 +63,7 @@ const AdminPage = () => {
   const stats = data ? [
     ['GP', data.users.filter(u => u.role === 'GP').length],
     ['Expéditeurs', data.users.filter(u => u.role === 'EXPEDITEUR').length],
-    ['Voyages à venir', data.trips.filter(t => !t.tripStatus && t.departureDate.slice(0, 10) >= today).length],
+    ['Voyages à venir', data.trips.filter(t => !t.tripStatus && !t.cancelled && t.departureDate.slice(0, 10) >= today).length],
     ['Demandes en attente', data.reservations.filter(r => r.status === 'EN_ATTENTE').length],
     ['Kg confiés', confirmed.reduce((s, r) => s + r.kg, 0)],
     ['Volume', formatFcfa(confirmed.reduce((s, r) => s + toFcfa(r.amount, r.currency), 0))],
@@ -116,7 +116,7 @@ const AdminPage = () => {
               <TabsContent value="trips" className="space-y-2">
                 {data.trips.filter(t => match(t.gpName, t.destination, t.lieuDepart)).map(t => (
                   <Row key={t.id}
-                    title={`${t.lieuDepart} → ${t.destination}`}
+                    title={`${t.lieuDepart} → ${t.destination}${t.cancelled ? ' · Annulé' : ''}`}
                     lines={[`GP : ${t.gpName}`, `Départ le ${longDate(t.departureDate)}`, `${t.totalKg - t.availableKg} kg pris sur ${t.totalKg}`]} />
                 ))}
               </TabsContent>

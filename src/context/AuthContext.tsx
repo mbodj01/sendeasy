@@ -1,4 +1,5 @@
 
+import { unsubscribePush } from '@/lib/pwa';
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { authService } from '@/api/authService';
 import { notificationService } from '@/api/notificationService';
@@ -123,6 +124,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    // Avant d'effacer le jeton, dont l'appel a besoin
+    await Promise.race([unsubscribePush(), new Promise(resolve => setTimeout(resolve, 2000))])
+      .catch(error => console.error('Push:', error));
     setUser(null);
     setNotifications([]);
     localStorage.removeItem('token');

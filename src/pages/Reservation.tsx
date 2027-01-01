@@ -218,7 +218,7 @@ const ReservationPage = () => {
             
             <div className="bg-white rounded-xl shadow-sm p-6 mb-12 glass">
               <h3 className="text-lg font-semibold mb-6">Détails de la réservation</h3>
-              {gp.tripStatus || (gp.depotLimite && gp.depotLimite < format(new Date(), 'yyyy-MM-dd')) ? (
+              {gp.cancelled || gp.tripStatus || (gp.depotLimite && gp.depotLimite < format(new Date(), 'yyyy-MM-dd')) ? (
                 <p className="text-sm text-muted-foreground">Les réservations sont fermées pour ce voyage.</p>
               ) : (
                 <ReservationForm gp={gp} onReservationComplete={handleReservationComplete} />

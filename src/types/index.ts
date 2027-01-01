@@ -22,6 +22,7 @@ export interface GP {
   availableKg: number;
   totalKg: number;
   description?: string;
+  cancelled?: boolean;
   depotLimite?: string | null;
   dateRetrait?: string | null;
   bagagesAutorises?: string;
@@ -56,6 +57,8 @@ export interface Reservation {
   // Colis ajouté par le GP pour un client sans compte
   manual?: boolean;
   paid?: boolean;
+  hasPhoto?: boolean;
+  trackingToken?: string | null;
   createdAt: Date;
   destination: string;
   departureDate: Date;

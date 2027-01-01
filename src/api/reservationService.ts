@@ -119,6 +119,10 @@ export const reservationService = {
   updatePayment: (id: string, paid: boolean) =>
     fetchApi(`/api/reservations/${id}/payment`, { method: 'PUT', body: JSON.stringify({ paid }) }),
 
+  savePhoto: (id: string, image: string) =>
+    fetchApi(`/api/reservations/${id}/photo`, { method: 'PUT', body: JSON.stringify({ image }) }),
+  getPhoto: (id: string): Promise<{ image: string }> => fetchApi(`/api/reservations/${id}/photo`),
+
   // Annuler une réservation (l'API ne supprime pas, elle change le statut)
   cancelReservation: async (id: string): Promise<void> => {
     await fetchApi(`/api/reservations/${id}`, {
