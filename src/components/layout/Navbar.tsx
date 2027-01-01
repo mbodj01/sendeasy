@@ -64,6 +64,11 @@ const Navbar = () => {
               <Link to="/reservations" className="font-medium link-hover">
                 Mes réservations
               </Link>
+              {user.role === 'ADMIN' && (
+                <Link to="/admin" className="font-medium link-hover">
+                  Administration
+                </Link>
+              )}
               {user.role === 'GP' && (
                 <Link to="/dashboard" className="font-medium link-hover">
                   Tableau de bord
@@ -140,6 +145,11 @@ const Navbar = () => {
                 >
                   Mes réservations
                 </Link>
+                {user.role === 'ADMIN' && (
+                  <Link to="/admin" className="text-lg py-2 border-b border-gray-100">
+                    Administration
+                  </Link>
+                )}
                 {user.role === 'GP' && (
                   <Link 
                     to="/dashboard" 

@@ -70,7 +70,7 @@ export interface User {
   name: string;
   email: string;
   phone: string;  // Making sure this is required
-  role: 'EXPEDITEUR' | 'GP';
+  role: 'EXPEDITEUR' | 'GP' | 'ADMIN';
   createdAt?: Date;
 }
 

@@ -114,7 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (userData: Omit<User, 'id'> & { password: string }) => {
     setLoading(true);
     try {
-      await authService.register({ ...userData, phone: userData.phone || '' });
+      await authService.register({ ...userData, role: userData.role as 'EXPEDITEUR' | 'GP', phone: userData.phone || '' });
       // L'inscription ne renvoie pas de token : on se connecte juste après
       await openSession(userData.email, userData.password);
     } finally {

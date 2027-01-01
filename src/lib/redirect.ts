@@ -6,7 +6,10 @@ export const saveRedirect = (path: string) => {
 };
 
 export const redirectTarget = () => {
-  try { return sessionStorage.getItem(KEY) || '/search'; } catch { return '/search'; }
+  try {
+    if (JSON.parse(localStorage.getItem('user') || '{}').role === 'ADMIN') return '/admin';
+    return sessionStorage.getItem(KEY) || '/search';
+  } catch { return '/search'; }
 };
 
 export const clearRedirect = () => {
