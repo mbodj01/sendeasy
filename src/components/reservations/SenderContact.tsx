@@ -1,16 +1,7 @@
 import React from 'react';
 import { MessageCircle, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-// wa.me exige l'indicatif du pays : sans lui, seuls les mobiles sénégalais sont reconnus
-const whatsappNumber = (phone: string): string | null => {
-  const value = phone.replace(/[^\d+]/g, '');
-  if (value.startsWith('+')) return value.slice(1);
-  if (value.startsWith('00')) return value.slice(2);
-  if (/^7\d{8}$/.test(value)) return `221${value}`;
-  if (/^2217\d{8}$/.test(value)) return value;
-  return null;
-};
+import { whatsappNumber } from '@/lib/share';
 
 interface SenderContactProps {
   name?: string;

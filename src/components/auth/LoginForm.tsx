@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { redirectTarget } from '@/lib/redirect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -38,7 +39,7 @@ const LoginForm = () => {
         title: "Connexion réussie",
         description: "Vous êtes maintenant connecté"
       });
-      navigate('/search');
+      navigate(redirectTarget());
     } catch (error) {
       console.error('Login error:', error);
       let errorMessage = "Une erreur est survenue lors de la connexion";

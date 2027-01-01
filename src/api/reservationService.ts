@@ -112,6 +112,13 @@ export const reservationService = {
   updateParcelStatus: (id: string, parcelStatus: 'RECUPERE' | 'LIVRE') =>
     fetchApi(`/api/reservations/${id}/parcel`, { method: 'PUT', body: JSON.stringify({ parcelStatus }) }),
 
+  // Colis d'un client sans compte, saisi par le GP
+  addManualParcel: (data: Record<string, unknown>) =>
+    fetchApi('/api/reservations/manual', { method: 'POST', body: JSON.stringify(data) }),
+
+  updatePayment: (id: string, paid: boolean) =>
+    fetchApi(`/api/reservations/${id}/payment`, { method: 'PUT', body: JSON.stringify({ paid }) }),
+
   // Annuler une réservation (l'API ne supprime pas, elle change le statut)
   cancelReservation: async (id: string): Promise<void> => {
     await fetchApi(`/api/reservations/${id}`, {

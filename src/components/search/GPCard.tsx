@@ -8,6 +8,7 @@ import { GP } from '@/types';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { formatEquivalent, formatPrice } from '@/lib/money';
+import TripConditions from './TripConditions';
 
 interface GPCardProps {
   gp: GP;
@@ -52,6 +53,8 @@ const GPCard: React.FC<GPCardProps> = ({ gp }) => {
               GP: {gp.gpName || (gp.user && gp.user.name) || 'GP inconnu'}
             </span>
           </div>
+
+          <TripConditions trip={gp} />
 
           {/* Description if available */}
           {gp.description && (

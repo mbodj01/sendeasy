@@ -4,7 +4,7 @@ import PageLayout from '@/components/layout/PageLayout';
 import { useAuth } from '@/context/AuthContext';
 import { Reservation, GP } from '@/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Users, Clock, Package, ArrowUp, X } from 'lucide-react';
+import { Loader2, Plus, Users, Clock, Package, ArrowUp, X, Share2, Copy } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,6 +32,10 @@ import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import ReservationCard from '@/components/reservations/ReservationCard';
 import { eventService } from '@/api/eventService';
+import TodayPanel from '@/components/dashboard/TodayPanel';
+import TripDetailsDialog from '@/components/dashboard/TripDetailsDialog';
+import ManualParcelDialog from '@/components/dashboard/ManualParcelDialog';
+import { tripMessage, whatsappShareUrl } from '@/lib/share';
 import { reservationService } from '@/api/reservationService';
 
 const DashboardPage = () => {
@@ -53,8 +57,14 @@ const DashboardPage = () => {
     pricePerKg: '',
     currency: 'XOF' as Currency,
     availableKg: '',
-    description: ''
+    description: '',
+    depotLimite: undefined as Date | undefined,
+    dateRetrait: undefined as Date | undefined,
+    bagagesAutorises: '',
+    bagagesInterdits: ''
   });
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [parcelTripId, setParcelTripId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const refresh = () => setRefreshKey(k => k + 1);
@@ -179,6 +189,7 @@ const DashboardPage = () => {
           adresseRecuperation: accepted?.adresseRecuperation
         }]);
       }
+      refresh();
       
       toast({
         title: "Réservation acceptée",
@@ -223,10 +234,40 @@ const DashboardPage = () => {
       await reservationService.cancelReservation(id);
       setAcceptedReservations(prev => prev.filter(r => r.id !== id));
       toast({ title: "Réservation annulée", description: "Les kilos sont de nouveau disponibles" });
+      refresh();
     } catch (error) {
       console.error('Error cancelling reservation:', error);
       toast({ title: "Erreur", description: "Impossible d'annuler la réservation", variant: "destructive" });
     }
+  };
+  
+  const handlePaid = async (id: string, paid: boolean) => {
+    try {
+      await reservationService.updatePayment(id, paid);
+      refresh();
+    } catch (error) {
+      console.error('Error updating payment:', error);
+      toast({ title: "Erreur", description: "Impossible de mettre à jour le paiement", variant: "destructive" });
+    }
+  };
+  
+  // Reprend un voyage dans le formulaire ; seules les dates restent à choisir
+  const handleDuplicate = (trip: GP) => {
+    setFormData({
+      lieuDepart: trip.lieuDepart || 'Dakar',
+      destination: trip.destination,
+      departureDate: undefined,
+      arrivalDate: undefined,
+      pricePerKg: String(trip.pricePerKg),
+      currency: trip.currency || 'EUR',
+      availableKg: String(trip.totalKg),
+      description: trip.description || '',
+      depotLimite: undefined,
+      dateRetrait: undefined,
+      bagagesAutorises: trip.bagagesAutorises || '',
+      bagagesInterdits: trip.bagagesInterdits || ''
+    });
+    setIsDialogOpen(true);
   };
   
   const handleTripStatus = async (id: string, next: 'EN_TRANSIT' | 'ARRIVE') => {
@@ -292,6 +333,15 @@ const DashboardPage = () => {
       return;
     }
     
+    if (formData.depotLimite && formData.depotLimite > formData.departureDate) {
+      toast({ title: "Erreur", description: "La limite de dépôt doit précéder le départ", variant: "destructive" });
+      return;
+    }
+    if (formData.dateRetrait && formData.dateRetrait < formData.arrivalDate) {
+      toast({ title: "Erreur", description: "La date de retrait doit suivre l'arrivée", variant: "destructive" });
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
@@ -307,7 +357,11 @@ const DashboardPage = () => {
         pricePerKg: Number(formData.pricePerKg),
         currency: formData.currency,
         totalKg: Number(formData.availableKg),
-        description: formData.description
+        description: formData.description,
+        depotLimite: formData.depotLimite && format(formData.depotLimite, 'yyyy-MM-dd'),
+        dateRetrait: formData.dateRetrait && format(formData.dateRetrait, 'yyyy-MM-dd'),
+        bagagesAutorises: formData.bagagesAutorises,
+        bagagesInterdits: formData.bagagesInterdits
       };
       
       console.log('Sending event request data:', eventRequestData);
@@ -330,7 +384,11 @@ const DashboardPage = () => {
         pricePerKg: '',
         currency: formData.currency,
         availableKg: '',
-        description: ''
+        description: '',
+        depotLimite: undefined,
+        dateRetrait: undefined,
+        bagagesAutorises: '',
+        bagagesInterdits: ''
       });
       setIsDialogOpen(false);
     } catch (error) {
@@ -463,6 +521,37 @@ const DashboardPage = () => {
                   </div>
                 </div>
                 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Limite de dépôt (facultatif)</Label>
+                    <DateField
+                      value={formData.depotLimite}
+                      onChange={(date) => setFormData(prev => ({ ...prev, depotLimite: date }))}
+                      fromDate={new Date()}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Date de retrait (facultatif)</Label>
+                    <DateField
+                      value={formData.dateRetrait}
+                      onChange={(date) => setFormData(prev => ({ ...prev, dateRetrait: date }))}
+                      fromDate={formData.arrivalDate || new Date()}
+                    />
+                  </div>
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="bagagesAutorises">Bagages autorisés (facultatif)</Label>
+                  <Input id="bagagesAutorises" name="bagagesAutorises" placeholder="ex: vêtements, documents"
+                    value={formData.bagagesAutorises} onChange={handleInputChange} />
+                </div>
+                
+                <div className="space-y-2">
+                  <Label htmlFor="bagagesInterdits">Bagages interdits (facultatif)</Label>
+                  <Input id="bagagesInterdits" name="bagagesInterdits" placeholder="ex: liquides, médicaments"
+                    value={formData.bagagesInterdits} onChange={handleInputChange} />
+                </div>
+                
                 <div className="space-y-2">
                   <Label htmlFor="description">Description (facultatif)</Label>
                   <Textarea
@@ -500,6 +589,17 @@ const DashboardPage = () => {
           </div>
         ) : (
           <>
+            <TodayPanel
+              trips={activeTrips}
+              pending={pendingReservations}
+              accepted={acceptedReservations}
+              onShowTrip={setDetailsId}
+              onShowTab={(tab) => {
+                setActiveTab(tab);
+                document.getElementById('gestion')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
+            
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-8">
               <StatsCard
                 title="Réservations en attente"
@@ -536,7 +636,14 @@ const DashboardPage = () => {
               {activeTrips.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {activeTrips.map(trip => (
-                    <TripCard key={trip.id} trip={trip} onStatusChange={handleTripStatus} />
+                    <TripCard
+                      key={trip.id}
+                      trip={trip}
+                      onStatusChange={handleTripStatus}
+                      onDetails={setDetailsId}
+                      onAddParcel={setParcelTripId}
+                      onDuplicate={handleDuplicate}
+                    />
                   ))}
                 </div>
               ) : (
@@ -555,7 +662,7 @@ const DashboardPage = () => {
               )}
             </div>
             
-            <h2 className="text-xl font-semibold mb-4">Gestion des réservations</h2>
+            <h2 id="gestion" className="text-xl font-semibold mb-4 scroll-mt-20">Gestion des réservations</h2>
             <Tabs 
               defaultValue="pending" 
               value={activeTab}
@@ -638,6 +745,20 @@ const DashboardPage = () => {
             </Tabs>
           </>
         )}
+        
+        <TripDetailsDialog
+          trip={activeTrips.find(t => t.id === detailsId) || null}
+          parcels={acceptedReservations.filter(r => r.eventId === detailsId)}
+          pendingCount={pendingReservations.filter(r => r.eventId === detailsId).length}
+          onClose={() => setDetailsId(null)}
+          onPaid={handlePaid}
+          onAddParcel={(trip) => { setDetailsId(null); setParcelTripId(trip.id); }}
+        />
+        <ManualParcelDialog
+          trip={activeTrips.find(t => t.id === parcelTripId) || null}
+          onClose={() => setParcelTripId(null)}
+          onAdded={refresh}
+        />
       </div>
     </PageLayout>
   );
@@ -673,9 +794,12 @@ const StatsCard: React.FC<StatsCardProps> = ({ title, value, icon, description, 
 interface TripCardProps {
   trip: GP;
   onStatusChange: (id: string, next: 'EN_TRANSIT' | 'ARRIVE') => void;
+  onDetails: (id: string) => void;
+  onAddParcel: (id: string) => void;
+  onDuplicate: (trip: GP) => void;
 }
 
-const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange }) => (
+const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange, onDetails, onAddParcel, onDuplicate }) => (
   <Card className="glass">
     <CardHeader className="pb-2">
       <div className="flex justify-between items-center">
@@ -702,6 +826,24 @@ const TripCard: React.FC<TripCardProps> = ({ trip, onStatusChange }) => (
             {trip.description}
           </p>
         )}
+        <div className="grid grid-cols-2 gap-2 pt-2">
+          <Button variant="outline" size="sm" onClick={() => onDetails(trip.id)}>
+            <Package className="mr-2 h-4 w-4" />Voir les colis
+          </Button>
+          <Button variant="outline" size="sm" disabled={!!trip.tripStatus} onClick={() => onAddParcel(trip.id)}>
+            <Plus className="mr-2 h-4 w-4" />Colis
+          </Button>
+          {!trip.tripStatus && (
+            <Button asChild size="sm">
+              <a href={whatsappShareUrl(tripMessage(trip))} target="_blank" rel="noopener noreferrer">
+                <Share2 className="mr-2 h-4 w-4" />Partager
+              </a>
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => onDuplicate(trip)}>
+            <Copy className="mr-2 h-4 w-4" />Dupliquer
+          </Button>
+        </div>
         {trip.tripStatus === 'ARRIVE' ? (
           <p className="pt-2 text-center text-sm font-medium text-green-700">Arrivé à destination</p>
         ) : (

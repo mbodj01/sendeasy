@@ -49,7 +49,7 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
     setSaving(true);
     try {
       await reservationService.updateParcelStatus(reservation.id, next);
-      toast({ title: 'Suivi mis à jour', description: "L'expéditeur est notifié" });
+      toast({ title: 'Suivi mis à jour', description: reservation.manual ? undefined : "L'expéditeur est notifié" });
       onParcelChange?.();
     } catch (error) {
       toast({
@@ -57,6 +57,18 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
         description: error instanceof Error ? error.message : 'Impossible de mettre à jour le suivi',
         variant: 'destructive'
       });
+    } finally {
+      setSaving(false);
+    }
+  };
+  
+  const togglePaid = async () => {
+    setSaving(true);
+    try {
+      await reservationService.updatePayment(reservation.id, !reservation.paid);
+      onParcelChange?.();
+    } catch (error) {
+      toast({ title: 'Erreur', description: 'Impossible de mettre à jour le paiement', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -252,6 +264,15 @@ const ReservationCard: React.FC<ReservationCardProps> = ({
         </div>
         
         {parcelStatus && <ParcelTracking status={parcelStatus} />}
+        
+        {isGP && parcelStatus && onParcelChange && (
+          <div className="mt-4 flex items-center justify-between gap-2 text-sm">
+            <span className="text-muted-foreground">{reservation.manual ? 'Colis ajouté par vous' : 'Paiement'}</span>
+            <Button size="sm" variant={reservation.paid ? 'default' : 'outline'} aria-pressed={!!reservation.paid} disabled={saving} onClick={togglePaid}>
+              {reservation.paid ? 'Payé' : 'Non payé'}
+            </Button>
+          </div>
+        )}
       </div>
       
       {renderActions()}

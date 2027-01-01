@@ -12,6 +12,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Calendar, Check, Loader2, Luggage, Map, User } from 'lucide-react';
 import { eventService } from '@/api/eventService';
+import TripConditions from '@/components/search/TripConditions';
+import { clearRedirect, saveRedirect } from '@/lib/redirect';
 
 const ReservationPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +26,7 @@ const ReservationPage = () => {
   
   // Redirect if not logged in
   if (!user) {
+    saveRedirect(`/reservation/${id}`);
     return <Navigate to="/login" replace />;
   }
   
@@ -33,6 +36,7 @@ const ReservationPage = () => {
   }
   
   useEffect(() => {
+    clearRedirect();
     const fetchGP = async () => {
       setLoading(true);
       
@@ -176,6 +180,8 @@ const ReservationPage = () => {
                       </div>
                     </div>
                     
+                    <TripConditions trip={gp} />
+                    
                     {gp.description && (
                       <div className="border-t border-gray-100 pt-4 mt-4">
                         <p className="text-sm font-medium mb-1">Description</p>
@@ -212,7 +218,11 @@ const ReservationPage = () => {
             
             <div className="bg-white rounded-xl shadow-sm p-6 mb-12 glass">
               <h3 className="text-lg font-semibold mb-6">Détails de la réservation</h3>
-              <ReservationForm gp={gp} onReservationComplete={handleReservationComplete} />
+              {gp.tripStatus || (gp.depotLimite && gp.depotLimite < format(new Date(), 'yyyy-MM-dd')) ? (
+                <p className="text-sm text-muted-foreground">Les réservations sont fermées pour ce voyage.</p>
+              ) : (
+                <ReservationForm gp={gp} onReservationComplete={handleReservationComplete} />
+              )}
             </div>
           </>
         )}

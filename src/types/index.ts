@@ -22,6 +22,10 @@ export interface GP {
   availableKg: number;
   totalKg: number;
   description?: string;
+  depotLimite?: string | null;
+  dateRetrait?: string | null;
+  bagagesAutorises?: string;
+  bagagesInterdits?: string;
   gpName?: string; // Add gpName field to support the name of the GP who created the event
 }
 
@@ -49,6 +53,9 @@ export interface Reservation {
   adresseRecuperation?: string;
   // Fourni par l'API au GP seulement, une fois la demande acceptée
   expediteurPhone?: string;
+  // Colis ajouté par le GP pour un client sans compte
+  manual?: boolean;
+  paid?: boolean;
   createdAt: Date;
   destination: string;
   departureDate: Date;

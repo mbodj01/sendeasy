@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from '@/context/AuthContext';
+import { redirectTarget } from '@/lib/redirect';
 import { useToast } from '@/hooks/use-toast';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -126,7 +127,7 @@ const RegisterForm = () => {
         description: "Votre compte a été créé avec succès"
       });
       
-      navigate('/search');
+      navigate(redirectTarget());
     } catch (error) {
       toast({
         title: "Erreur d'inscription",

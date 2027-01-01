@@ -12,6 +12,10 @@ export interface EventRequest {
   currency: 'XOF' | 'EUR';
   totalKg: number;
   description?: string;
+  depotLimite?: string;
+  dateRetrait?: string;
+  bagagesAutorises?: string;
+  bagagesInterdits?: string;
 }
 
 // Service pour les événements de voyage
